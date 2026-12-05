@@ -40,6 +40,7 @@ pub enum TokenType {
     False,
     Nil,
 
+    Newline
     Eof,
 }
 
