@@ -3,68 +3,70 @@ use std::fmt;
 // all token types recognized by the scanner and used by the parser
 #[derive(Debug, Clone, PartialEq)]
 pub enum TokenType {
+    // expression symbols
     LeftParen,
     RightParen,
     LeftBrace,
     RightBrace,
     Plus,
     Minus,
-    Divide,
-    Multiply,
-    Modulo,
-    Comma,
+    Star,
+    Slash,
+    Percent,
     Less,
     LessEqual,
     Greater,
     GreaterEqual,
-    Assign,
-    Equal,
-    NotEqual,
-    And,
-    Or,
-    Not,
+    EqualEqual,
+    BangEqual,
 
+    // literals and names
     Number,
-    Identifier,
-    Str,
+    Name,
+    Str, // "c" (used by pen and say)
 
+    // command keywords
+    Pen,
+    Color,
+    Line,
+    Box,
+    Fill,
+    Tri,
+    Disc,
+    Say,
+    Gap,
+    Pad,
+    Let,
+    Rep,
+    Row,
     Make,
-    Give,
     If,
     Else,
-    While,
-    Rep,
-    Say,
+    Frame,
+    Delay,
 
     True,
     False,
-    Nil,
 
-    Newline
+    // layout
+    Newline,
+
     Eof,
 }
 
 // represents the literal value a token carries, if any.
 #[derive(Debug, Clone)]
 pub enum Literal {
-    Number(f64),
+    Int(i64), // whole numbers only
     Str(String),
-    Bool(bool),
     None, // keywords, punctuation, operators carry no literal
 }
 
 impl fmt::Display for Literal {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Literal::Number(n) => {
-                if n.fract() == 0.0 && n.is_finite() {
-                    write!(f, "{:.1}", n)
-                } else {
-                    write!(f, "{}", n)
-                }
-            }
+            Literal::Int(n) => write!(f, "{}", n),
             Literal::Str(s) => write!(f, "{}", s),
-            Literal::Bool(b) => write!(f, "{}", b),
             Literal::None => write!(f, "null"),
         }
     }
@@ -114,33 +116,39 @@ fn format_type(t: &TokenType) -> &'static str {
         TokenType::RightBrace => "RIGHT_BRACE",
         TokenType::Plus => "PLUS",
         TokenType::Minus => "MINUS",
-        TokenType::Divide => "DIVIDE",
-        TokenType::Multiply => "MULTIPLY",
-        TokenType::Modulo => "MODULO",
-        TokenType::Comma => "COMMA",
+        TokenType::Star => "STAR",
+        TokenType::Slash => "SLASH",
+        TokenType::Percent => "PERCENT",
         TokenType::Less => "LESS",
         TokenType::LessEqual => "LESS_EQUAL",
         TokenType::Greater => "GREATER",
         TokenType::GreaterEqual => "GREATER_EQUAL",
-        TokenType::Assign => "ASSIGN",
-        TokenType::Equal => "EQUAL",
-        TokenType::NotEqual => "NOT_EQUAL",
-        TokenType::And => "AND",
-        TokenType::Or => "OR",
-        TokenType::Not => "NOT",
+        TokenType::EqualEqual => "EQUAL_EQUAL",
+        TokenType::BangEqual => "BANG_EQUAL",
         TokenType::Number => "NUMBER",
-        TokenType::Identifier => "IDENTIFIER",
+        TokenType::Name => "NAME",
         TokenType::Str => "STRING",
+        TokenType::Pen => "PEN",
+        TokenType::Color => "COLOR",
+        TokenType::Line => "LINE",
+        TokenType::Box => "BOX",
+        TokenType::Fill => "FILL",
+        TokenType::Tri => "TRI",
+        TokenType::Disc => "DISC",
+        TokenType::Say => "SAY",
+        TokenType::Gap => "GAP",
+        TokenType::Pad => "PAD",
+        TokenType::Let => "LET",
+        TokenType::Rep => "REP",
+        TokenType::Row => "ROW",
         TokenType::Make => "MAKE",
-        TokenType::Give => "GIVE",
         TokenType::If => "IF",
         TokenType::Else => "ELSE",
-        TokenType::While => "WHILE",
-        TokenType::Rep => "REP",
-        TokenType::Say => "SAY",
+        TokenType::Frame => "FRAME",
+        TokenType::Delay => "DELAY",
         TokenType::True => "TRUE",
         TokenType::False => "FALSE",
-        TokenType::Nil => "NIL",
+        TokenType::Newline => "NEWLINE",
         TokenType::Eof => "EOF",
     }
 }

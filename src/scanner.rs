@@ -94,6 +94,7 @@ impl Scanner {
             '-' => self.add_token(TokenType::Minus),
             '*' => self.add_token(TokenType::Star),
             '/' => self.add_token(TokenType::Slash),
+            '%' => self.add_token(TokenType::Percent),
             '<' => {
                 if self.peek() == '=' {
                     self.advance();
@@ -110,7 +111,7 @@ impl Scanner {
                     self.add_token(TokenType::Greater);
                 }
             }
-            //  no assignment inside expressions, so a lone = is an error
+            // Charm has no assignment inside expressions, so a lone = is an error
             '=' => {
                 if self.peek() == '=' {
                     self.advance();
@@ -119,7 +120,7 @@ impl Scanner {
                     self.error("unexpected '=' (did you mean '=='?)");
                 }
             }
-            // a lone ! is an error
+            // Charm has no "not" operator, so a lone ! is an error
             '!' => {
                 if self.peek() == '=' {
                     self.advance();
@@ -174,35 +175,7 @@ impl Scanner {
             _ => TokenType::Name,
         };
 
-        let is_say = token_type == TokenType::Say;
         self.add_token(token_type);
-
-        // say keeps everything after it as plain text, spaces included
-        if is_say {
-            self.say_text();
-        }
-    }
-
-    // takes the rest of a say line as one TEXT token (a // after say is part of the text)
-    fn say_text(&mut self) {
-        while self.peek() == ' ' || self.peek() == '\t' {
-            self.advance();
-        }
-
-        self.start = self.current;
-        while self.peek() != '\n' && !self.is_at_end() {
-            self.advance();
-        }
-
-        let text: String = self.source[self.start..self.current].iter().collect();
-        let text = text.trim_end().to_string(); // also drops a trailing \r
-
-        // an empty say gets no TEXT token, the parser reports "say needs text"
-        if !text.is_empty() {
-            self.line_tokens += 1;
-            self.tokens
-                .push(Token::new(TokenType::Text, text.clone(), Literal::Str(text), self.line));
-        }
     }
 
     // reads the complete whole number before converting its text into an i64
@@ -226,7 +199,7 @@ impl Scanner {
     }
 
     // reads everything between the quotes on the same line and stores only the contents
-    // the parser checks that a pen has exactly one character
+    // used by pen "c" and say "text"; the parser checks the length rule for pen
     fn string(&mut self) {
         while self.peek() != '"' && self.peek() != '\n' && !self.is_at_end() {
             self.advance();
