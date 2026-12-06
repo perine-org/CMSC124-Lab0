@@ -9,6 +9,7 @@ pub enum TokenType {
     LeftBrace,
     RightBrace,
     Comma,
+    Equal,
     Plus,
     Minus,
     Star,
@@ -23,31 +24,26 @@ pub enum TokenType {
 
     // literals and names
     Number,
-    Name,
-    Str, // "c" (used by pen and say)
+    Name, // includes built-in function names
+    Str,
 
-    // command keywords
-    Pen,
-    Color,
-    Line,
-    Box,
-    Fill,
-    Tri,
-    Disc,
-    Say,
-    Gap,
-    Pad,
-    Let,
-    Rep,
-    Row,
+    // keywords
     Make,
+    Give,
     If,
     Else,
-    Frame,
-    Delay,
+    While,
+    Rep,
+    Say,
+    Pen,
+    Gap,
+    And,
+    Or,
+    Not,
 
     True,
     False,
+    Nil,
 
     // layout
     Newline,
@@ -58,7 +54,7 @@ pub enum TokenType {
 // represents the literal value a token carries, if any.
 #[derive(Debug, Clone)]
 pub enum Literal {
-    Int(i64), // whole numbers only
+    Number(f64), // integers and decimals
     Str(String),
     None, // keywords, punctuation, operators carry no literal
 }
@@ -66,7 +62,9 @@ pub enum Literal {
 impl fmt::Display for Literal {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Literal::Int(n) => write!(f, "{}", n),
+            // whole numbers still show a decimal point: 4 prints as 4.0
+            Literal::Number(n) if n.fract() == 0.0 => write!(f, "{:.1}", n),
+            Literal::Number(n) => write!(f, "{}", n),
             Literal::Str(s) => write!(f, "{}", s),
             Literal::None => write!(f, "null"),
         }
@@ -116,6 +114,7 @@ fn format_type(t: &TokenType) -> &'static str {
         TokenType::LeftBrace => "LEFT_BRACE",
         TokenType::RightBrace => "RIGHT_BRACE",
         TokenType::Comma => "COMMA",
+        TokenType::Equal => "EQUAL",
         TokenType::Plus => "PLUS",
         TokenType::Minus => "MINUS",
         TokenType::Star => "STAR",
@@ -132,27 +131,22 @@ fn format_type(t: &TokenType) -> &'static str {
         TokenType::Name => "NAME",
         TokenType::Str => "STRING",
 
-        TokenType::Pen => "PEN",
-        TokenType::Color => "COLOR",
-        TokenType::Line => "LINE",
-        TokenType::Box => "BOX",
-        TokenType::Fill => "FILL",
-        TokenType::Tri => "TRI",
-        TokenType::Disc => "DISC",
-        TokenType::Say => "SAY",
-        TokenType::Gap => "GAP",
-        TokenType::Pad => "PAD",
-        TokenType::Let => "LET",
-        TokenType::Rep => "REP",
-        TokenType::Row => "ROW",
         TokenType::Make => "MAKE",
+        TokenType::Give => "GIVE",
         TokenType::If => "IF",
         TokenType::Else => "ELSE",
-        TokenType::Frame => "FRAME",
-        TokenType::Delay => "DELAY",
-        
+        TokenType::While => "WHILE",
+        TokenType::Rep => "REP",
+        TokenType::Say => "SAY",
+        TokenType::Pen => "PEN",
+        TokenType::Gap => "GAP",
+        TokenType::And => "AND",
+        TokenType::Or => "OR",
+        TokenType::Not => "NOT",
+
         TokenType::True => "TRUE",
         TokenType::False => "FALSE",
+        TokenType::Nil => "NIL",
         TokenType::Newline => "NEWLINE",
         TokenType::Eof => "EOF",
     }
