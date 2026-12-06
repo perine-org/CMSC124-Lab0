@@ -4,6 +4,7 @@ mod ast;
 mod parser;
 mod repl;
 
+use ast::Program;
 use scanner::Scanner;
 use std::env;
 use std::fs;
@@ -53,18 +54,19 @@ fn run_tokenize(path: &str) {
     let source = read_source(path);
 
     let mut s = Scanner::new(&source);
-    let tokens = s.scan_tokens().clone();
-    if s.had_error {
-        std::process::exit(65);
-    }
-
+    let tokens = s.scan_tokens();
     for t in tokens {
         println!("{}", t);
     }
+
+    if s.had_error {
+        std::process::exit(65);
+    }
 }
 
-// scans and parses the file, then prints the resulting AST
-fn run_parse(path: &str) {
+// scan + parse a file; any static error exits 65 before anything runs.
+// shared by --parse and ./run so the front end exists only once
+fn load_program(path: &str) -> Program {
     let source = read_source(path);
 
     let mut s = Scanner::new(&source);
@@ -74,13 +76,22 @@ fn run_parse(path: &str) {
     }
 
     let mut p = parser::Parser::new(tokens);
-    let (exprs, had_error) = p.parse_program();
+    // parse_program returns one Program root
+    let (program, had_error) = p.parse_program();
     if had_error {
         std::process::exit(65);
     }
+    program
+}
 
-    for e in exprs {
-        println!("{}", e);
+// scans and parses the file, then prints the resulting AST
+fn run_parse(path: &str) {
+    let program = load_program(path);
+
+    // prints one line per statement
+    let out = program.to_string();
+    if !out.is_empty() {
+        println!("{}", out);
     }
 }
 
