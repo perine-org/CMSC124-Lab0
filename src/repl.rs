@@ -37,10 +37,6 @@ pub fn run_repl(mode: Mode) {
         let mut s = Scanner::new(&line);
         let tokens = s.scan_tokens().clone();
 
-        if s.had_error {
-            continue;
-        }
-
         // tokenize mode: show the tokens and stop here
         if let Mode::Tokenize = mode {
             for t in &tokens {
@@ -49,9 +45,14 @@ pub fn run_repl(mode: Mode) {
             continue;
         }
 
+        if s.had_error {
+            continue;
+        }
+
         // parsing happens after scanning so the REPL works with the same parser as file mode
         let mut p = Parser::new(tokens);
-        let (exprs, had_error) = p.parse_program();
+        // parse_program returns one Program root
+        let (program, had_error) = p.parse_program();
 
         if had_error {
             continue;
@@ -60,8 +61,10 @@ pub fn run_repl(mode: Mode) {
         // the selected mode decides whether to print the AST
         match mode {
             Mode::Parse => {
-                for e in exprs {
-                    println!("{}", e);
+                // prints one line per statement
+                let out = program.to_string();
+                if !out.is_empty() {
+                    println!("{}", out);
                 }
             }
             // already handled above, kept as an empty arm to avoid panicking macros
