@@ -1,12 +1,14 @@
+use crate::parser::Parser;
 use crate::scanner::Scanner;
 use std::io::{self, Write};
 
 #[derive(Clone, Copy)]
 pub enum Mode {
     Tokenize,
+    Parse,
 }
 
-// handles one input line at a time through scanning
+// handles one input line at a time through scanning and parsing
 pub fn run_repl(mode: Mode) {
     let stdin = io::stdin();
     loop {
@@ -40,12 +42,30 @@ pub fn run_repl(mode: Mode) {
         }
 
         // tokenize mode: show the tokens and stop here
+        if let Mode::Tokenize = mode {
+            for t in &tokens {
+                println!("{}", t);
+            }
+            continue;
+        }
+
+        // parsing happens after scanning so the REPL works with the same parser as file mode
+        let mut p = Parser::new(tokens);
+        let (exprs, had_error) = p.parse_program();
+
+        if had_error {
+            continue;
+        }
+
+        // the selected mode decides whether to print the AST
         match mode {
-            Mode::Tokenize => {
-                for t in &tokens {
-                    println!("{}", t);
+            Mode::Parse => {
+                for e in exprs {
+                    println!("{}", e);
                 }
             }
+            // already handled above, kept as an empty arm to avoid panicking macros
+            Mode::Tokenize => {}
         }
     }
 }
