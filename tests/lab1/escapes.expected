@@ -1,0 +1,7 @@
+Token(type=SAY, lexeme=say, literal=null, line=1)
+Token(type=STRING, lexeme="hi\nbye", literal=hi
+bye, line=1)
+Token(type=STRING, lexeme="\"ok\"", literal="ok", line=1)
+Token(type=STRING, lexeme="a\\b", literal=a\b, line=1)
+Token(type=NEWLINE, lexeme=, literal=null, line=1)
+Token(type=EOF, lexeme=, literal=null, line=2)
