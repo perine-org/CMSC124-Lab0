@@ -8,6 +8,7 @@ pub enum TokenType {
     RightParen,
     LeftBrace,
     RightBrace,
+    Comma,
     Plus,
     Minus,
     Star,
@@ -114,6 +115,7 @@ fn format_type(t: &TokenType) -> &'static str {
         TokenType::RightParen => "RIGHT_PAREN",
         TokenType::LeftBrace => "LEFT_BRACE",
         TokenType::RightBrace => "RIGHT_BRACE",
+        TokenType::Comma => "COMMA",
         TokenType::Plus => "PLUS",
         TokenType::Minus => "MINUS",
         TokenType::Star => "STAR",
@@ -125,9 +127,11 @@ fn format_type(t: &TokenType) -> &'static str {
         TokenType::GreaterEqual => "GREATER_EQUAL",
         TokenType::EqualEqual => "EQUAL_EQUAL",
         TokenType::BangEqual => "BANG_EQUAL",
+
         TokenType::Number => "NUMBER",
         TokenType::Name => "NAME",
         TokenType::Str => "STRING",
+
         TokenType::Pen => "PEN",
         TokenType::Color => "COLOR",
         TokenType::Line => "LINE",
@@ -146,6 +150,7 @@ fn format_type(t: &TokenType) -> &'static str {
         TokenType::Else => "ELSE",
         TokenType::Frame => "FRAME",
         TokenType::Delay => "DELAY",
+        
         TokenType::True => "TRUE",
         TokenType::False => "FALSE",
         TokenType::Newline => "NEWLINE",
