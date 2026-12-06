@@ -9,6 +9,7 @@ pub struct Program {
 
 // each variant represents a different kind of expression the parser can build
 #[derive(Debug, Clone)]
+#[allow(dead_code)]
 pub enum Expr {
     Literal(Literal),
 
@@ -56,6 +57,7 @@ pub enum Expr {
 
 // statements do things (declare, branch, loop, draw); expressions produce values
 #[derive(Debug, Clone)]
+#[allow(dead_code)]
 pub enum Stmt {
     // evaluates an expression for its side effects, e.g. a drawing call like box(9, 4)
     Expression(Expr),
