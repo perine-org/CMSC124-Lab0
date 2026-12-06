@@ -1,1 +1,3 @@
-stack(a, b)
+make twice(n) {
+  give n * 2
+}
