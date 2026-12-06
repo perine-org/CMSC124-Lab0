@@ -52,6 +52,7 @@ impl Parser {
     }
 
     // *GRAMMAR RULE: <expression> ::= <equality>
+    // (logical <or> and <and> sit above <equality> once TokenType::Or and TokenType::And are added)
     pub fn parse_expression(&mut self) -> Result<Expr, ParseError> {
         self.equality()
     }
@@ -124,14 +125,14 @@ impl Parser {
         Ok(expr)
     }
 
-    // *GRAMMAR RULE: <unary> ::= "-" <unary> | <primary>
-    // TODO: implement unary prefix operator (-)
+    // *GRAMMAR RULE: <unary> ::= ( "not" | "-" ) <unary> | <primary>
+    // TODO: implement unary prefix operators ("not" and "-")
     fn unary(&mut self) -> Result<Expr, ParseError> {
         self.primary()
     }
 
-    // *GRAMMAR RULE: <primary> ::= NUMBER | NAME | "true" | "false" | "(" <expression> ")"
-    // TODO: implement NUMBER, NAME, "true", "false", and grouping "(" <expression> ")"
+    // *GRAMMAR RULE: <primary> ::= NUMBER | STRING | "true" | "false" | "nil" | "(" <expression> ")"
+    // TODO: implement NUMBER, STRING, "true", "false", "nil", and grouping "(" <expression> ")"
     fn primary(&mut self) -> Result<Expr, ParseError> {
         let peek_token = self.peek().clone();
         Err(self.error(peek_token, "Expect expression."))

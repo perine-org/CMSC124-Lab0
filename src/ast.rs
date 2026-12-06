@@ -8,6 +8,8 @@ pub enum Expr {
 
     Bool(bool),
 
+    Nil,
+
     Grouping {
         expression: Box<Expr>,
     },
@@ -19,7 +21,7 @@ pub enum Expr {
         right: Box<Expr>,
     },
 
-    // unary minus (-x)
+    // unary prefix operators ("not x" and "-x")
     Unary {
         operator: Token,
         right: Box<Expr>,
@@ -30,8 +32,10 @@ pub enum Expr {
 impl fmt::Display for Expr {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            // whole numbers print without a decimal point: 1 -> 1
             Expr::Literal(lit) => write!(f, "{}", lit),
             Expr::Bool(b) => write!(f, "{}", b),
+            Expr::Nil => write!(f, "nil"),
             Expr::Grouping { expression } => write!(f, "(group {})", expression),
             Expr::Binary { left, operator, right } => {
                 write!(f, "({} {} {})", operator.lexeme, left, right)
