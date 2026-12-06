@@ -1,4 +1,4 @@
 Token(type=PEN, lexeme=pen, literal=null, line=1)
-Token(type=STRING, lexeme="*", literal=*, line=1)
+Token(type=STRING, lexeme="3", literal=3, line=1)
 Token(type=NEWLINE, lexeme=, literal=null, line=1)
 Token(type=EOF, lexeme=, literal=null, line=2)

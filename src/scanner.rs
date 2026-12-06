@@ -37,111 +37,62 @@ impl Scanner {
         }
 
         // the last line may have no \n at the end
-        if self.line_tokens > 0 {
-            self.add_layout_token(TokenType::Newline);
-        }
+        self.end_line();
 
         self.tokens
             .push(Token::new(TokenType::Eof, String::new(), Literal::None, self.line));
         &self.tokens
     }
 
-    // reads one character and decides what token or literal starts there
+    // reads one character and decides what token starts there
     fn scan_token(&mut self) {
         let c = self.advance();
 
         match c {
-            // whitespace never makes a token and never counts toward the limit
-            ' ' | '\t' | '\r' => return,
-            // a line end becomes NEWLINE only if the line had tokens (blank lines make nothing)
+            // whitespace and comments never make a token or count toward the limit
+            ' ' | '\t' | '\r' => {}
             '\n' => {
-                if self.line_tokens > 0 {
-                    self.add_layout_token(TokenType::Newline);
-                }
-                self.line_tokens = 0;
+                self.end_line();
                 self.line += 1;
-                return;
             }
-            _ => {}
+            '/' if self.matches('/') => self.skip_rest_of_line(),
+            '/' if self.matches('*') => self.block_comment(),
+            // a line with too many tokens is rejected, the rest of the line is skipped
+            _ if self.line_tokens >= MAX_LINE_TOKENS => {
+                self.error("line is too long");
+                self.skip_rest_of_line();
+            }
+            _ => self.code_token(c),
         }
+    }
 
-        // // is a comment anywhere on a line: skip to the end of the line
-        if c == '/' && self.peek() == '/' {
-            self.skip_rest_of_line();
-            return;
-        }
-
-        // /* starts a block comment: skip everything up to the closing */
-        if c == '/' && self.peek() == '*' {
-            self.advance(); // consume the *
-            self.block_comment();
-            return;
-        }
-
-        // limit: a line with too many tokens is rejected, the rest of the line is skipped
-        if self.line_tokens >= MAX_LINE_TOKENS {
-            self.error("line is too long");
-            self.skip_rest_of_line();
-            return;
-        }
+    // everything that produces a token (or an error)
+    fn code_token(&mut self, c: char) {
+        use TokenType::*;
 
         match c {
-            '(' => self.add_token(TokenType::LeftParen),
-            ')' => self.add_token(TokenType::RightParen),
-            '{' => self.add_token(TokenType::LeftBrace),
-            '}' => self.add_token(TokenType::RightBrace),
-            ',' => self.add_token(TokenType::Comma),
-            '+' => self.add_token(TokenType::Plus),
-            '-' => self.add_token(TokenType::Minus),
-            '*' => self.add_token(TokenType::Star),
-            '/' => self.add_token(TokenType::Slash),
-            '%' => self.add_token(TokenType::Percent),
-            '<' => {
-                if self.peek() == '=' {
-                    self.advance();
-                    self.add_token(TokenType::LessEqual);
-                } else {
-                    self.add_token(TokenType::Less);
-                }
-            }
-            '>' => {
-                if self.peek() == '=' {
-                    self.advance();
-                    self.add_token(TokenType::GreaterEqual);
-                } else {
-                    self.add_token(TokenType::Greater);
-                }
-            }
-            // Charm has no assignment inside expressions, so a lone = is an error
-            '=' => {
-                if self.peek() == '=' {
-                    self.advance();
-                    self.add_token(TokenType::EqualEqual);
-                } else {
-                    self.error("unexpected '=' (did you mean '=='?)");
-                }
-            }
-            // Charm has no "not" operator, so a lone ! is an error
-            '!' => {
-                if self.peek() == '=' {
-                    self.advance();
-                    self.add_token(TokenType::BangEqual);
-                } else {
-                    self.error("unexpected '!' (did you mean '!='?)");
-                }
-            }
-
+            '(' => self.add_token(LeftParen),
+            ')' => self.add_token(RightParen),
+            '{' => self.add_token(LeftBrace),
+            '}' => self.add_token(RightBrace),
+            ',' => self.add_token(Comma),
+            '+' => self.add_token(Plus),
+            '-' => self.add_token(Minus),
+            '*' => self.add_token(Star),
+            '/' => self.add_token(Slash),
+            '%' => self.add_token(Percent),
+            '=' => self.add_with_equals(EqualEqual, Equal),
+            '<' => self.add_with_equals(LessEqual, Less),
+            '>' => self.add_with_equals(GreaterEqual, Greater),
+            // negation is spelled "not", so a lone ! is an error
+            '!' if self.matches('=') => self.add_token(BangEqual),
+            '!' => self.error("unexpected '!' (did you mean '!=' or 'not'?)"),
             '"' => self.string(),
-
-            _ => {
-                if c.is_ascii_digit() {
-                    self.number();
-                } else if is_word_start(c) {
-                    self.identifier();
-                } else {
-                    self.error(&format!("unexpected character '{}'", c));
-                }
-            }
+            // a leading dot such as .5
+            '.' if self.peek().is_ascii_digit() => self.invalid_number(),
+            c if c.is_ascii_digit() => self.number(),
+            c if is_word_start(c) => self.identifier(),
+            c => self.error(&format!("unexpected character '{}'", c)),
         }
     }
 
@@ -151,98 +102,112 @@ impl Scanner {
             self.advance();
         }
 
-        let text: String = self.source[self.start..self.current].iter().collect();
-        let token_type = match text.as_str() {
-            "pen" => TokenType::Pen,
-            "color" => TokenType::Color,
-            "line" => TokenType::Line,
-            "box" => TokenType::Box,
-            "fill" => TokenType::Fill,
-            "tri" => TokenType::Tri,
-            "disc" => TokenType::Disc,
-            "say" => TokenType::Say,
-            "gap" => TokenType::Gap,
-            "pad" => TokenType::Pad,
-            "let" => TokenType::Let,
-            "rep" => TokenType::Rep,
-            "row" => TokenType::Row,
+        let token_type = match self.lexeme().as_str() {
             "make" => TokenType::Make,
+            "give" => TokenType::Give,
             "if" => TokenType::If,
             "else" => TokenType::Else,
-            "frame" => TokenType::Frame,
-            "delay" => TokenType::Delay,
+            "while" => TokenType::While,
+            "rep" => TokenType::Rep,
+            "say" => TokenType::Say,
+            "pen" => TokenType::Pen,
+            "gap" => TokenType::Gap,
+            "and" => TokenType::And,
+            "or" => TokenType::Or,
+            "not" => TokenType::Not,
             "true" => TokenType::True,
             "false" => TokenType::False,
+            "nil" => TokenType::Nil,
             _ => TokenType::Name,
         };
 
         self.add_token(token_type);
     }
 
-    // reads the complete whole number before converting its text into an i64
+    // reads an integer or a decimal such as 12 or 3.5
     fn number(&mut self) {
-        while self.peek().is_ascii_digit() {
+        self.skip_digits();
+
+        // a dot belongs to the number only when a digit follows it
+        if self.peek() == '.' && self.peek_next().is_ascii_digit() {
             self.advance();
+            self.skip_digits();
         }
 
-        // 12abc is a typo, not a number followed by a name
-        if is_word_start(self.peek()) {
-            self.error("invalid number");
+        // catches 12abc, 4. and 1.2.3
+        if is_word_start(self.peek()) || self.peek() == '.' {
+            self.invalid_number();
             return;
         }
 
-        let text: String = self.source[self.start..self.current].iter().collect();
-        // convert the scanned digits into i64 or report a scanner error instead of panicking
-        match text.parse::<i64>() {
-            Ok(value) => self.add_token_with_literal(TokenType::Number, Literal::Int(value)),
-            Err(_) => self.error(&format!("number '{}' is too large", text)),
+        let text = self.lexeme();
+        match text.parse::<f64>() {
+            Ok(value) if value.is_finite() => {
+                self.add_token_with_literal(TokenType::Number, Literal::Number(value))
+            }
+            _ => self.error(&format!("number '{}' is too large", text)),
         }
     }
 
-    // reads everything between the quotes on the same line and stores only the contents
-    // used by pen "c" and say "text"; the parser checks the length rule for pen
-    fn string(&mut self) {
-        while self.peek() != '"' && self.peek() != '\n' && !self.is_at_end() {
+    fn skip_digits(&mut self) {
+        while self.peek().is_ascii_digit() {
             self.advance();
         }
+    }
 
-        if self.peek() != '"' {
-            self.error("unterminated string");
-            return;
+    // consumes the rest of a malformed number so it is reported only once
+    fn invalid_number(&mut self) {
+        while is_word_char(self.peek()) || self.peek() == '.' {
+            self.advance();
+        }
+        self.error(&format!("invalid number '{}'", self.lexeme()));
+    }
+
+    // reads a one-line string, translating the escapes \n, \" and \\
+    fn string(&mut self) {
+        let mut value = String::new();
+        let mut valid = true;
+
+        while !self.at_line_end() {
+            match self.advance() {
+                '"' => {
+                    if valid {
+                        self.add_token_with_literal(TokenType::Str, Literal::Str(value));
+                    }
+                    return;
+                }
+                // a backslash at the very end of the line is just an unterminated string
+                '\\' if !self.at_line_end() => match self.advance() {
+                    'n' => value.push('\n'),
+                    c @ ('"' | '\\') => value.push(c),
+                    c => {
+                        self.error(&format!("invalid escape '\\{}'", c));
+                        valid = false;
+                    }
+                },
+                c => value.push(c),
+            }
         }
 
-        self.advance(); // consume closing "
-
-        let value: String = self.source[self.start + 1..self.current - 1].iter().collect();
-        self.add_token_with_literal(TokenType::Str, Literal::Str(value));
+        self.error("unterminated string");
     }
 
     // skips everything inside /* ... */ without creating tokens
     fn block_comment(&mut self) {
         let start_line = self.line;
-        let mut had_newline = false;
 
         while !self.is_at_end() {
-            if self.peek() == '*' && self.peek_next() == '/' {
-                self.advance();
-                self.advance();
-
+            match self.advance() {
+                '*' if self.matches('/') => return,
                 // a comment that spans lines ends the statement before it, like a line break
-                if had_newline && self.line_tokens > 0 {
-                    self.add_layout_token(TokenType::Newline);
-                    self.line_tokens = 0;
+                '\n' => {
+                    self.end_line();
+                    self.line += 1;
                 }
-                return;
+                _ => {}
             }
-
-            if self.peek() == '\n' {
-                self.line += 1; // keep line numbers through the comment
-                had_newline = true;
-            }
-            self.advance();
         }
 
-        // fell through the loop: hit EOF without finding a closing */
         self.error_at(start_line, "unterminated block comment");
     }
 
@@ -258,6 +223,15 @@ impl Scanner {
         c
     }
 
+    // consumes the next character only if it is the expected one
+    fn matches(&mut self, expected: char) -> bool {
+        let found = self.peek() == expected;
+        if found {
+            self.current += 1;
+        }
+        found
+    }
+
     // looks at the next character without consuming it
     fn peek(&self) -> char {
         if self.is_at_end() {
@@ -267,7 +241,7 @@ impl Scanner {
         }
     }
 
-    // looks two characters ahead without consuming, needed for */
+    // looks two characters ahead without consuming, needed for decimals
     fn peek_next(&self) -> char {
         if self.current + 1 >= self.source.len() {
             '\0'
@@ -278,9 +252,18 @@ impl Scanner {
 
     // stops reading the current line but leaves its \n for scan_token
     fn skip_rest_of_line(&mut self) {
-        while self.peek() != '\n' && !self.is_at_end() {
+        while !self.at_line_end() {
             self.advance();
         }
+    }
+
+    fn at_line_end(&self) -> bool {
+        self.is_at_end() || self.peek() == '\n'
+    }
+
+    // the source text of the token being scanned
+    fn lexeme(&self) -> String {
+        self.source[self.start..self.current].iter().collect()
     }
 
     // for tokens with no literal value
@@ -288,17 +271,30 @@ impl Scanner {
         self.add_token_with_literal(token_type, Literal::None);
     }
 
+    // for operators that may be followed by '=', such as < and <=
+    fn add_with_equals(&mut self, with: TokenType, without: TokenType) {
+        let token_type = if self.matches('=') { with } else { without };
+        self.add_token(token_type);
+    }
+
     // for tokens that carry an actual value
     fn add_token_with_literal(&mut self, token_type: TokenType, literal: Literal) {
-        let text: String = self.source[self.start..self.current].iter().collect();
+        let text = self.lexeme();
         self.line_tokens += 1;
         self.tokens.push(Token::new(token_type, text, literal, self.line));
     }
 
-    // NEWLINE has no text in the source
-    fn add_layout_token(&mut self, token_type: TokenType) {
-        self.tokens
-            .push(Token::new(token_type, String::new(), Literal::None, self.line));
+    // NEWLINE is made only if the line had tokens (blank lines make nothing)
+    fn end_line(&mut self) {
+        if self.line_tokens > 0 {
+            self.tokens.push(Token::new(
+                TokenType::Newline,
+                String::new(),
+                Literal::None,
+                self.line,
+            ));
+            self.line_tokens = 0;
+        }
     }
 
     // scanning didn't go cleanly (format follows the manual: "line 3: message")
