@@ -1,5 +1,7 @@
 mod scanner;
 mod token;
+mod ast;
+mod parser;
 mod repl;
 
 use scanner::Scanner;
@@ -14,20 +16,22 @@ fn main() {
     // command-line arguments determine which stage of the interpreter will run
     match args.as_slice() {
         // ./run
-        [_] => repl::run_repl(repl::Mode::Tokenize),
+        [_] => repl::run_repl(repl::Mode::Parse),
 
-        // ./run --tokenize   (REPL mode)
+        // ./run --tokenize | --parse   (REPL modes)
         [_, "--tokenize"] => repl::run_repl(repl::Mode::Tokenize),
+        [_, "--parse"] => repl::run_repl(repl::Mode::Parse),
 
-        // ./run --tokenize <path>   (file mode)
+        // ./run --tokenize | --parse <path>   (file modes)
         [_, "--tokenize", path] => run_tokenize(path),
+        [_, "--parse", path] => run_parse(path),
 
         // ./run file.<ext>
         [_, path] if !path.starts_with("--") => run_program(path),
 
         // anything else
         _ => {
-            eprintln!("Usage: {} [--tokenize] [<path>]", args[0]);
+            eprintln!("Usage: {} [--tokenize | --parse] [<path>]", args[0]);
             std::process::exit(64);
         }
     }
@@ -56,6 +60,27 @@ fn run_tokenize(path: &str) {
 
     for t in tokens {
         println!("{}", t);
+    }
+}
+
+// scans and parses the file, then prints the resulting AST
+fn run_parse(path: &str) {
+    let source = read_source(path);
+
+    let mut s = Scanner::new(&source);
+    let tokens = s.scan_tokens().clone();
+    if s.had_error {
+        std::process::exit(65);
+    }
+
+    let mut p = parser::Parser::new(tokens);
+    let (exprs, had_error) = p.parse_program();
+    if had_error {
+        std::process::exit(65);
+    }
+
+    for e in exprs {
+        println!("{}", e);
     }
 }
 
