@@ -54,13 +54,13 @@ fn run_tokenize(path: &str) {
     let source = read_source(path);
 
     let mut s = Scanner::new(&source);
-    let tokens = s.scan_tokens();
-    for t in tokens {
-        println!("{}", t);
-    }
-
+    let tokens = s.scan_tokens().clone();
     if s.had_error {
         std::process::exit(65);
+    }
+
+    for t in tokens {
+        println!("{}", t);
     }
 }
 
