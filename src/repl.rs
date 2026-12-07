@@ -1,3 +1,4 @@
+use crate::interpreter;
 use crate::parser::Parser;
 use crate::scanner::Scanner;
 use std::io::{self, Write};
@@ -6,11 +7,14 @@ use std::io::{self, Write};
 pub enum Mode {
     Tokenize,
     Parse,
+    Eval,
 }
 
-// handles one input line at a time through scanning and parsing
+// handles one input line at a time through scanning, parsing, and evaluation
 pub fn run_repl(mode: Mode) {
     let stdin = io::stdin();
+    // one interpreter for the whole session so state survives between lines
+    let mut interp = interpreter::Interpreter::new();
     loop {
         print!("> ");
         // stop the REPL cleanly if stdout fails instead of panicking
@@ -58,13 +62,20 @@ pub fn run_repl(mode: Mode) {
             continue;
         }
 
-        // the selected mode decides whether to print the AST
+        // the selected mode decides whether to print the AST or evaluate it
         match mode {
             Mode::Parse => {
                 // prints one line per statement
                 let out = program.to_string();
                 if !out.is_empty() {
                     println!("{}", out);
+                }
+            }
+            Mode::Eval => {
+                // a bare expression prints its value in the REPL; other statements just run
+                if let Err(err) = interp.run(&program, true) {
+                    err.report();
+                    // runtime error: stop this line, keep the session alive
                 }
             }
             // already handled above, kept as an empty arm to avoid panicking macros

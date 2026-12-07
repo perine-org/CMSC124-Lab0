@@ -3,6 +3,8 @@ mod token;
 mod ast;
 mod parser;
 mod repl;
+mod value;
+mod interpreter;
 
 use ast::Program;
 use scanner::Scanner;
@@ -17,22 +19,24 @@ fn main() {
     // command-line arguments determine which stage of the interpreter will run
     match args.as_slice() {
         // ./run
-        [_] => repl::run_repl(repl::Mode::Parse),
+        [_] => repl::run_repl(repl::Mode::Eval),
 
-        // ./run --tokenize | --parse   (REPL modes)
+        // ./run --tokenize | --parse | --eval   (REPL modes)
         [_, "--tokenize"] => repl::run_repl(repl::Mode::Tokenize),
         [_, "--parse"] => repl::run_repl(repl::Mode::Parse),
+        [_, "--eval"] => repl::run_repl(repl::Mode::Eval),
 
-        // ./run --tokenize | --parse <path>   (file modes)
+        // ./run --tokenize | --parse | --eval <path>   (file modes)
         [_, "--tokenize", path] => run_tokenize(path),
         [_, "--parse", path] => run_parse(path),
+        [_, "--eval", path] => run_eval(path),
 
         // ./run file.<ext>
         [_, path] if !path.starts_with("--") => run_program(path),
 
         // anything else
         _ => {
-            eprintln!("Usage: {} [--tokenize | --parse] [<path>]", args[0]);
+            eprintln!("Usage: {} [--tokenize | --parse | --eval] [<path>]", args[0]);
             std::process::exit(64);
         }
     }
@@ -65,7 +69,7 @@ fn run_tokenize(path: &str) {
 }
 
 // scan + parse a file; any static error exits 65 before anything runs.
-// shared by --parse and ./run so the front end exists only once
+// shared by --parse, --eval and ./run so the front end exists only once
 fn load_program(path: &str) -> Program {
     let source = read_source(path);
 
@@ -92,6 +96,17 @@ fn run_parse(path: &str) {
     let out = program.to_string();
     if !out.is_empty() {
         println!("{}", out);
+    }
+}
+
+// --eval evaluates each expression statement and prints its value
+fn run_eval(path: &str) {
+    let program = load_program(path);
+    let mut interp = interpreter::Interpreter::new();
+
+    if let Err(err) = interp.run(&program, true) {
+        err.report();           // stderr
+        std::process::exit(70); // runtime error
     }
 }
 
