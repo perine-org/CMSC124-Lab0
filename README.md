@@ -58,69 +58,126 @@ Exit codes: 0 [when], 65 [when], 70 [when].
 
 ### Operators
 
-
 | Operator | Category | Operands | Associativity | Precedence |
 |---|---|---|---|---|
-| [op] | [arithmetic, comparison, logical, assignment, other] | [unary or binary] | [left, right, none] | [1 = loosest] |
+| `=` | assignment | binary | none | 1 |
+| `or` | logical | binary | left | 2 |
+| `and` | logical | binary | left | 3 |
+| `==` `!=` | comparison | binary | left | 4 |
+| `<` `<=` `>` `>=` | comparison | binary | left | 5 |
+| `+` `-` | arithmetic | binary | left | 6 |
+| `*` `/` `%` | arithmetic | binary | left | 7 |
+| `not` | logical | unary | right | 8 |
+| `-` (negation) | arithmetic | unary | right | 8 |
+| `( )` call | other | binary | left | 9 |
 
 
 ### Literals
 
-
 | Kind | Syntax | Produces |
 |---|---|---|
-| [number] | [e.g. 42, 3.14] | [what runtime value] |
-| [string] | [e.g. "hello", escapes supported] | [what runtime value] |
-| [boolean] | [true, false] | [what runtime value] |
-| [nil] | [spelling] | [what runtime value] |
+| number | `42`, `3.14` (integers and decimals; no leading or trailing dot, so `.5` and `5.` are errors; `12abc` is an error) | `Value::Number(f64)`, e.g. `42` → `42.0` |
+| string | `"hello"` (double quotes, one line, escapes `\n`, `\"` and `\\`) | `Value::Str(String)` with escapes already resolved |
+| boolean | `true`, `false` | `Value::Bool(bool)` |
+| nil | `nil` | `Value::Nil` |
 
 
 ### Identifiers
 
-- Start characters: [which]
-- Continue characters: [which]
-- Case-sensitive: [yes or no]
-- [Reserved patterns, length limits, or other restrictions.]
+- Start characters: an ASCII letter (`a-z`, `A-Z`) or `_`
+- Continue characters: ASCII letters, digits (`0-9`) or `_`
+- Case-sensitive: yes, so `Tower` and `tower` are different names. Keywords and built-ins are lowercase, so `Box` is not the built-in `box`.
+- Restrictions:
+  - ASCII only, so non-ASCII letters are an "unexpected character" static error (exit 65).
+  - Keywords are reserved and cannot be used as names: `make give if else while rep say pen gap and or not true false nil`.
+  - Built-in function names are reserved too and cannot be declared with `make`: `line box fill tri disc pad stack row paint color str clock frame delay`.
+  - No length limit is specified.
 
 ### Comments
 
-- Line comments: [token]
-- Block comments: [tokens, or "not supported"]
-- Nesting: [supported or not]
-- [Harness note: comment_prefix in tests/lab*/manifest.json is set to the
-  token above.]
+- Line comments: `//` to the end of the line (may follow code on the same line)
+- Block comments: `/* ... */`, usable inside a line or across several lines
+- Nesting: not supported
+- Harness note: `comment_prefix` in `tests/lab*/manifest.json` is set to `//`.
 
 ## Whitespace and termination
 
-- Whitespace significant: [yes or no, and where]
-- Statement terminator: [e.g. semicolon, newline, none]
-- Block delimiters: [e.g. braces, indentation]
-- Grouping delimiters: [e.g. parentheses]
+- Whitespace significant: spaces and tabs are discarded and mean nothing. Newlines are significant: a NEWLINE token ends each line that has tokens, and blank or comment-only lines produce none.
+- Statement terminator: newline (one statement per line, no semicolons)
+- Block delimiters: braces `{ }`. A `{` ends its header line, a `}` starts its own line, and `else` follows the closing brace as `} else {`.
+- Grouping delimiters: parentheses `( )`, which are also used for calls
 
 ## Token output format
 
 ```
-[one line of real --tokenize output]
+Token(type=NUMBER, lexeme=4, literal=4.0, line=1)
 ```
 
-[What each field means. Frozen as of Lab 1; changes are recorded in the
-changelog.]
+Each field means:
+
+- `type`: the token's type name, such as `NUMBER`, `IDENT` or `NEWLINE`
+- `lexeme`: the exact source text the token was scanned from
+- `literal`: the parsed value for number and string tokens (`4` becomes `4.0`)
+- `line`: the line the token appears on, starting at 1
+
+Frozen as of Lab 1; changes are recorded in the changelog.
+
 
 ## Grammar
 
 ```
-[Your complete context-free grammar, current as of the latest activity.
-Unambiguous, with precedence and associativity encoded in rule structure.]
+program      = { statement } EOF ;
+
+statement    = makeStmt | ifStmt | whileStmt | repStmt | blockStmt
+             | giveStmt | sayStmt | penStmt | gapStmt | exprOrAssign ;
+
+makeStmt     = "make" IDENT ( "=" expression
+             | "(" [ params ] ")" block ) EOL ;
+ifStmt       = "if" expression block [ "else" block ] EOL ;
+whileStmt    = "while" expression block EOL ;
+repStmt      = "rep" expression block EOL ;
+blockStmt    = block EOL ;
+giveStmt     = "give" [ expression ] EOL ;
+sayStmt      = "say" expression EOL ;
+penStmt      = "pen" expression EOL ;
+gapStmt      = "gap" EOL ;
+exprOrAssign = expression [ "=" expression ] EOL ;  (* left of "=" must be IDENT *)
+
+block        = "{" EOL { statement } "}" ;
+params       = IDENT { "," IDENT } ;
+
+expression   = or ;
+or           = and { "or" and } ;
+and          = equality { "and" equality } ;
+equality     = comparison { ( "==" | "!=" ) comparison } ;
+comparison   = term { ( "<" | "<=" | ">" | ">=" ) term } ;
+term         = factor { ( "+" | "-" ) factor } ;
+factor       = unary { ( "*" | "/" | "%" ) unary } ;
+unary        = ( "not" | "-" ) unary | call ;
+call         = primary { "(" [ args ] ")" } ;
+args         = expression { "," expression } ;
+primary      = NUMBER | STRING | "true" | "false" | "nil"
+             | IDENT | "(" expression ")" ;
 ```
+
+Notes:
+
+- `EOL` means the next token is on a later line or is EOF.
+- Simple statements stay on one line. A `{` ends its header line, a `}` starts its own line, and `else` follows the closing brace as `} else {`.
+- All binary operators are left-associative. Precedence runs from `or` (loosest) down to `call` (tightest).
+- Every drawing command is a call such as `box(9, 4)`, so it parses as an `exprOrAssign` statement.
+- Built-in function names (`box`, `row`, `paint` and so on) are `IDENT` tokens, so they need no grammar rules of their own.
+- After a syntax error, the parser skips to the next line that can start a statement.
+- `give` outside a function is a static error, not a syntax error. The grammar accepts it and a later check rejects it.
 
 ## Parse output format
 
 ```
-[one line of real --parse output, e.g. (+ 1.0 (* 2.0 3.0))]
+(+ 1.0 (* 2.0 3.0))
 ```
 
-- Groupings print as: [form]
-- Numbers print as: [form]
+- Groupings print as: `(group <expr>)`, e.g. `(group (+ 1.0 2.0))`
+- Numbers print as: the number with at least one decimal place, e.g. `1.0`, `3.14`
 
 ## Semantics
 
