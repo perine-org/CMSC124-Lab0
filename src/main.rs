@@ -110,7 +110,13 @@ fn run_eval(path: &str) {
     }
 }
 
-// plain ./run <file>: placeholder until lab 4 execution exists
-fn run_program(_path: &str) {
-    println!("Hello, world!");
+// plain ./run <file>: execute statements in order; only say/gap produce output
+fn run_program(path: &str) {
+    let program = load_program(path);
+    let mut interp = interpreter::Interpreter::new();
+
+    if let Err(err) = interp.run(&program, false) {
+        err.report();           // stderr
+        std::process::exit(70); // runtime error
+    }
 }
