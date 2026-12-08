@@ -1,3 +1,6 @@
+// -------------------------------------------
+// draw.rs is basically the drawing board of artlang, printing and animation happen in interpreter
+//--------------------------------------------
 use crate::value::{Cell, Color, Drawing};
 
 // an empty cell: layout pads with these
@@ -149,6 +152,11 @@ pub fn to_text(d: &Drawing, colored: bool) -> String {
     out
 }
 
+
+// these tests live inside draw.rs so they can call the drawing functions directly
+// .art tests only see plain text, so they can't check the ANSI color codes that in test case files
+// in these  we compare the exact escape strings
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -191,5 +199,130 @@ mod tests {
     fn disc_is_symmetric() {
         let d = to_text(&disc(2, c()), false);
         assert_eq!(d, " ####\n######\n ####\n");
+    }
+
+    fn cell(ch: char, color: Color) -> Cell {
+        Cell { ch, color: Some(color) }
+    }
+
+    const RESET: &str = "\x1b[0m";
+
+    #[test]
+    fn color_parse_accepts_the_eight_names() {
+        assert_eq!(Color::parse("black"), Some(Color::Black));
+        assert_eq!(Color::parse("red"), Some(Color::Red));
+        assert_eq!(Color::parse("green"), Some(Color::Green));
+        assert_eq!(Color::parse("yellow"), Some(Color::Yellow));
+        assert_eq!(Color::parse("blue"), Some(Color::Blue));
+        assert_eq!(Color::parse("magenta"), Some(Color::Magenta));
+        assert_eq!(Color::parse("cyan"), Some(Color::Cyan));
+        assert_eq!(Color::parse("white"), Some(Color::White));
+    }
+
+    #[test]
+    fn color_parse_accepts_hex_and_rejects_the_rest() {
+        assert_eq!(Color::parse("#ff8000"), Some(Color::Rgb(255, 128, 0)));
+        assert_eq!(Color::parse("#000000"), Some(Color::Rgb(0, 0, 0)));
+        assert_eq!(Color::parse("#ff80"), None); // too short
+        assert_eq!(Color::parse("#ff80000"), None); // too long
+        assert_eq!(Color::parse("#gg0000"), None); // not hex
+        assert_eq!(Color::parse("ff8000"), None); // missing '#'
+        assert_eq!(Color::parse("purple"), None);
+        assert_eq!(Color::parse("Red"), None); // names are case-sensitive
+        assert_eq!(Color::parse("off"), None); // "off" is handled by color(), not parse
+    }
+
+    #[test]
+    fn ansi_codes_for_every_color() {
+        assert_eq!(Color::Black.ansi_code(), "\x1b[30m");
+        assert_eq!(Color::Red.ansi_code(), "\x1b[31m");
+        assert_eq!(Color::Green.ansi_code(), "\x1b[32m");
+        assert_eq!(Color::Yellow.ansi_code(), "\x1b[33m");
+        assert_eq!(Color::Blue.ansi_code(), "\x1b[34m");
+        assert_eq!(Color::Magenta.ansi_code(), "\x1b[35m");
+        assert_eq!(Color::Cyan.ansi_code(), "\x1b[36m");
+        assert_eq!(Color::White.ansi_code(), "\x1b[37m");
+        assert_eq!(Color::Rgb(255, 128, 0).ansi_code(), "\x1b[38;2;255;128;0m");
+    }
+
+    #[test]
+    fn colored_line_is_wrapped_in_one_color_and_one_reset() {
+        let d = line(3, cell('#', Color::Red));
+        assert_eq!(to_text(&d, true), "\x1b[31m###\x1b[0m\n");
+    }
+
+    #[test]
+    fn colored_output_off_means_no_escapes() {
+        let d = line(3, cell('#', Color::Red));
+        assert_eq!(to_text(&d, false), "###\n");
+    }
+
+    #[test]
+    fn rgb_cells_use_the_truecolor_escape() {
+        let d = line(1, cell('#', Color::Rgb(255, 128, 0)));
+        assert_eq!(to_text(&d, true), "\x1b[38;2;255;128;0m#\x1b[0m\n");
+    }
+
+    #[test]
+    fn color_change_in_a_row_emits_a_new_code_without_a_reset() {
+        let d = Drawing::new(vec![vec![cell('#', Color::Red), cell('#', Color::Green)]]);
+        assert_eq!(to_text(&d, true), "\x1b[31m#\x1b[32m#\x1b[0m\n");
+    }
+
+    #[test]
+    fn same_color_cells_share_one_escape() {
+        let d = Drawing::new(vec![vec![cell('a', Color::Blue), cell('b', Color::Blue)]]);
+        assert_eq!(to_text(&d, true), "\x1b[34mab\x1b[0m\n");
+    }
+
+    #[test]
+    fn going_back_to_default_resets_and_adds_no_trailing_reset() {
+        let d = Drawing::new(vec![vec![cell('#', Color::Red), c()]]);
+        assert_eq!(to_text(&d, true), "\x1b[31m#\x1b[0m#\n");
+    }
+
+    #[test]
+    fn colored_hollow_box_resets_around_the_blank_interior() {
+        let d = hollow_box(3, 3, cell('#', Color::Red));
+        let expected = format!(
+            "\x1b[31m###{r}\n\x1b[31m#{r} \x1b[31m#{r}\n\x1b[31m###{r}\n",
+            r = RESET
+        );
+        assert_eq!(to_text(&d, true), expected);
+    }
+
+    #[test]
+    fn each_row_starts_fresh_with_its_own_escape() {
+        let d = solid_box(2, 2, cell('#', Color::Cyan));
+        assert_eq!(to_text(&d, true), "\x1b[36m##\x1b[0m\n\x1b[36m##\x1b[0m\n");
+    }
+
+    #[test]
+    fn painted_colors_visible_cells_and_keeps_spaces_plain() {
+        let d = Drawing::from_text("a b").painted(Color::Blue);
+        assert_eq!(d.rows[0][0].color, Some(Color::Blue));
+        assert_eq!(d.rows[0][1].color, None);
+        assert_eq!(d.rows[0][2].color, Some(Color::Blue));
+        assert_eq!(to_text(&d, true), "\x1b[34ma\x1b[0m \x1b[34mb\x1b[0m\n");
+    }
+
+    #[test]
+    fn painted_leaves_the_original_unchanged() {
+        let original = Drawing::from_text("ab");
+        let _copy = original.painted(Color::Red);
+        assert_eq!(original.rows[0][0].color, None);
+        assert_eq!(original.rows[0][1].color, None);
+    }
+
+    #[test]
+    fn painted_overrides_an_earlier_color() {
+        let d = line(2, cell('#', Color::Red)).painted(Color::Green);
+        assert_eq!(to_text(&d, true), "\x1b[32m##\x1b[0m\n");
+    }
+
+    #[test]
+    fn stacking_keeps_each_shapes_own_color() {
+        let s = stack_all(&[line(1, cell('#', Color::Red)), line(1, cell('#', Color::Green))]);
+        assert_eq!(to_text(&s, true), "\x1b[31m#\x1b[0m\n\x1b[32m#\x1b[0m\n");
     }
 }

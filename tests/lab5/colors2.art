@@ -1,0 +1,15 @@
+pen "#"
+color("red")
+box(3, 3)
+color("off")
+line(2)
+paint(fill(2, 2), "blue")
+color("#ff8000")
+line(3)
+// expect: ###
+// expect: # #
+// expect: ###
+// expect: ##
+// expect: ##
+// expect: ##
+// expect: ###

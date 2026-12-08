@@ -1,0 +1,4 @@
+pen "#"
+line(3)
+frame()
+// expect: ###
