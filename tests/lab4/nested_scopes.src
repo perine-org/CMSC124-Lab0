@@ -1,0 +1,10 @@
+make a = 1
+{
+  make b = 2
+  {
+    a = a + b
+    say a   // expect: 3
+  }
+  say b     // expect: 2
+}
+say a       // expect: 3

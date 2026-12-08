@@ -1,0 +1,5 @@
+make x = 10
+make y = 20
+say x + y   // expect: 30
+x = 5
+say x       // expect: 5

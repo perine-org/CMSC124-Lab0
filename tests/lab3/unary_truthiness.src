@@ -1,0 +1,6 @@
+-5          // expect: -5
+not true    // expect: false
+not false   // expect: true
+not nil     // expect: true
+not 0       // expect: false
+not ""      // expect: false
