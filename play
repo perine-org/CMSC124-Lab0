@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# play: ./play file.src  -> plays the program in a popup window
+cd "$(dirname "$0")" || exit 1
+cmd //c start play.bat "${1:-christmas.src}"
