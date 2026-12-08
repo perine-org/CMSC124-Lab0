@@ -1,0 +1,111 @@
+// Animated Christmas tree in Charm.
+// The tree grows tier by tier, then the lights twinkle and snow keeps falling.
+// Needs a terminal about 30 rows tall.
+
+// twinkling light colors: n picks one of four
+make light(n) {
+    make m = n % 4
+    if m == 0 {
+        give "red"
+    }
+    if m == 1 {
+        give "yellow"
+    }
+    if m == 2 {
+        give "cyan"
+    }
+    give "magenta"
+}
+
+// a pseudo-random column from 0 to 34 for a snow row
+make spot(seed) {
+    give (seed * 17 + 5) % 35
+}
+
+// one row of snow 39 wide with a single flake at column a + 2
+make snowrow(a) {
+    give paint(row(row(pad(a), "*"), pad(34 - a)), "white")
+}
+
+// four rows of falling snow: each frame, a row shows what the row above showed last frame
+make snow(f) {
+    make s = snowrow(spot(100 + f))
+    s = stack(s, snowrow(spot(99 + f)))
+    s = stack(s, snowrow(spot(98 + f)))
+    s = stack(s, snowrow(spot(97 + f)))
+    give s
+}
+
+// the star on top blinks between yellow and white
+make star(f) {
+    make c = "yellow"
+    if f % 2 == 0 {
+        c = "white"
+    }
+    give paint(stack(stack("\\|/", "-*-"), "/|\\"), c)
+}
+
+// the first `tiers` tiers of the tree, each with a string of lights under it
+make tree(tiers, f) {
+    make t = nil
+    make k = 1
+    while k <= tiers {
+        pen "^"
+        make body = paint(tri(k + 1), "green")
+        pen "o"
+        make lights = paint(line(2 * k + 3), light(f + k))
+        if t == nil {
+            t = stack(body, lights)
+        } else {
+            t = stack(t, stack(body, lights))
+        }
+        k = k + 1
+    }
+    give t
+}
+
+// one full picture with n tiers grown. unfinished trees get blank rows on top
+// so the trunk and ground stay in the same place while it grows
+make scene(n, f) {
+    make h = n * (n + 1) / 2 + 2 * n
+    make s = snow(f)
+    if n == 4 {
+        s = stack(s, star(f))
+    } else {
+        make blank = " "
+        rep 20 - h {
+            blank = stack(blank, " ")
+        }
+        s = stack(s, blank)
+    }
+    s = stack(s, tree(n, f))
+    pen "H"
+    s = stack(s, paint(fill(3, 2), "#8b5a2b"))
+    pen "~"
+    s = stack(s, paint(line(39), "white"))
+    give s
+}
+
+// growing: three frames per tier
+make f = 0
+make n = 1
+while n <= 4 {
+    rep 3 {
+        scene(n, f)
+        frame()
+        delay(150)
+        f = f + 1
+    }
+    n = n + 1
+}
+
+// twinkling
+while f < 70 {
+    scene(4, f)
+    frame()
+    delay(150)
+    f = f + 1
+}
+
+// the last picture stays on screen
+scene(4, f)
