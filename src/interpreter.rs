@@ -114,7 +114,6 @@ impl Interpreter {
         Ok(())
     }
 
-    // shows the finished pictures: every frame() picture in order, then whatever was added
     // after the last frame()
     fn finish(&mut self) {
         let frames = std::mem::take(&mut self.frames);
@@ -126,9 +125,15 @@ impl Interpreter {
         if !last.is_empty() {
             scenes.push((draw::stack_all(&last), 0));
         }
-        draw::play(&scenes);
+        // no animation: print every picture, separated by a blank line
+        for (i, (drawing, _)) in scenes.iter().enumerate() {
+            if i > 0 {
+                println!();
+            }
+            print!("{}", draw::to_text(drawing, false));
+        }
     }
-
+    
     // runs one statement; Flow::Return means a `give` is unwinding to its function call
     pub fn execute(&mut self, stmt: &Stmt) -> Result<Flow, RuntimeError> {
         match stmt {

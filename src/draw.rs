@@ -1,7 +1,4 @@
 use crate::value::{Cell, Color, Drawing};
-use std::io::Write;
-use std::thread;
-use std::time::Duration;
 
 // an empty cell: layout pads with these
 const BLANK: Cell = Cell { ch: ' ', color: None };
@@ -150,41 +147,6 @@ pub fn to_text(d: &Drawing, colored: bool) -> String {
         out.push('\n');
     }
     out
-}
-
-// shows each picture in order. on a terminal with more than one picture it plays them
-// as an animation (clear the screen, draw, wait `delay` ms); when output is piped to a
-// file or another program it just prints every picture, separated by a blank line
-pub fn play(scenes: &[(Drawing, u64)]) {
-    // animate in place by default; set CHARM_PLAIN=1 to print every frame as plain text instead
-    let tty = std::env::var_os("CHARM_PLAIN").is_none();
-    let animated = tty && scenes.len() > 1;
-    let mut stdout = std::io::stdout();
-    if animated {
-        // switch to the terminal's alternate screen (it has no scrollback) and hide the cursor
-        let _ = write!(stdout, "\x1b[?1049h\x1b[?25l");
-    }
-    for (i, (drawing, delay_ms)) in scenes.iter().enumerate() {
-        if animated {
-            // clear the screen AND the scrollback, so no earlier frame can be scrolled back to
-            let _ = write!(stdout, "\x1b[3J\x1b[2J\x1b[H");
-        } else if i > 0 {
-            let _ = writeln!(stdout);
-        }
-        let _ = write!(stdout, "{}", to_text(drawing, tty));
-        let _ = stdout.flush();
-        if animated && i + 1 < scenes.len() {
-            thread::sleep(Duration::from_millis(*delay_ms));
-        }
-    }
-    if animated {
-        // back to the normal screen, then leave the final picture there
-        let _ = write!(stdout, "\x1b[?1049l\x1b[?25h");
-        if let Some((last, _)) = scenes.last() {
-            let _ = write!(stdout, "{}", to_text(last, tty));
-        }
-        let _ = stdout.flush();
-    }
 }
 
 #[cfg(test)]
