@@ -1,5 +1,5 @@
 {
-  "ext": ".src",
+  "ext": ".art",
   "mode": "sidecar",
   "run_entrypoint": "./run"
 }
