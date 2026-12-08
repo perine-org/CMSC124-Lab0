@@ -459,4 +459,8 @@ approval of your own work.]
 
 | Activity | What changed in the language |
 |---|---|
-| Lab 1 | [entry] |
+| Lab 1 | Implemented the PokerScript scanner with poker keywords, operators, numbers, strings, `~` identifiers, `!!` / `!!!` comments, `--tokenize` mode, and lexical error reporting (exit code 65). |
+| Lab 2 | Added the AST, grammar, recursive-descent expression parser, semicolon-based error recovery, `--parse` S-expression output, and REPL parsing. |
+| Lab 3 | Added the evaluator, `Value` enum, runtime type and zero-division checks, line-numbered runtime errors (exit code 70), `--eval` mode, REPL evaluation, and `tests/lab3`. |
+| Lab 4 | Added statements and lexical scoping with `show`, mutable `set`, immutable `deal`, right-associative assignment, `{ }` blocks, the `Environment` chain, persistent REPL state, and `tests/lab4`. |
+| Lab 5 | Redesigned PokerScript (`.pkr`) into ArtLang (`.art`), adding newline-based syntax, comments (`//`, `/* */`), string escapes, `nil`, control flow (`if`/`else`, `while`, `rep`, `and`/`or`), functions and closures (`make`/`give`), drawing commands (`pen`, `say`, `gap`), 14 built-in functions, multi-line REPL support, and a `./play` runner. |
