@@ -1,0 +1,7 @@
+make apply(f, x) {
+  give f(x)
+}
+make double(n) {
+  give n * 2
+}
+say apply(double, 4)   // expect: 8

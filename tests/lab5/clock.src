@@ -1,0 +1,1 @@
+say clock() >= 0   // expect: true

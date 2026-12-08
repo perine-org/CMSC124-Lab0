@@ -1,0 +1,6 @@
+make x = 3
+if x > 5 {
+  say "big"
+} else {
+  say "small"   // expect: small
+}

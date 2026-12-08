@@ -1,0 +1,11 @@
+make find(target) {
+  make i = 0
+  while i < 10 {
+    if i == target {
+      give i
+    }
+    i = i + 1
+  }
+  give -1
+}
+say find(5)   // expect: 5

@@ -1,0 +1,8 @@
+pen "#"
+fill(3, 2)
+box(3, 3)
+// expect: ###
+// expect: ###
+// expect: ###
+// expect: # #
+// expect: ###

@@ -1,0 +1,7 @@
+make fib(n) {
+  if n <= 1 {
+    give n
+  }
+  give fib(n - 1) + fib(n - 2)
+}
+say fib(10)   // expect: 55

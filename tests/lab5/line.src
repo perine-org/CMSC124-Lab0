@@ -1,0 +1,2 @@
+pen "#"
+line(4)   // expect: ####

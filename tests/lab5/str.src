@@ -1,0 +1,1 @@
+say str(42)   // expect: 42

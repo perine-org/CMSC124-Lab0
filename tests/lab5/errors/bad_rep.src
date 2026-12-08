@@ -1,0 +1,4 @@
+rep -1 {
+  say "no"
+}
+// expect runtime error: rep count must be a whole number, 0 or more.
