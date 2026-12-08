@@ -305,7 +305,7 @@ impl Scanner {
     // same as error, but for a line other than the current one
     fn error_at(&mut self, line: usize, message: &str) {
         self.had_error = true;
-        eprintln!("line {}: {}", line, message);
+        eprintln!("[line {}] Lexical error: {}", line, message);
     }
 }
 

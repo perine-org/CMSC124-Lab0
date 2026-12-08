@@ -1,4 +1,4 @@
-// ./play examples/castle.src
+// ./play examples/castle.art
 // this is one of the simplest code implementation that showcases both colors and animation
 
 // switches between two flag shapes so it looks like the wind is blowing
