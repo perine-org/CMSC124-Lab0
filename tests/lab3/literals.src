@@ -1,0 +1,5 @@
+42      // expect: 42
+"hi"    // expect: hi
+true    // expect: true
+false   // expect: false
+nil     // expect: nil
