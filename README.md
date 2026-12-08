@@ -320,23 +320,22 @@ All 14 built-in functions are available at startup and are reserved (cannot be d
 
 ## Errors and diagnostics
 
-Message format:
+#### Message format:
 
+```text
+[line 1] Lexical error: unterminated string
+[line 1] Syntax error at '=': Expect name after 'make'.
+[line 1] Runtime error: Division by zero.
 ```
-[one real static error]
-[one real runtime error]
-```
-
 
 | Failure | Exit code |
-|---|---|
-| [lexical error] | 65 |
-| [syntax error] | 65 |
-| [runtime error] | 70 |
-
+| --- | --- |
+| Lexical error  | 65 |
+| Syntax / static error| 65 |
+| Runtime error | 70 |
+| Invalid CLI usage | 64 |
 
 ## Testing conventions
-
 
 | Folder | Activity | Mode | Flag |
 |---|---|---|---|
@@ -347,25 +346,98 @@ Message format:
 | tests/lab5 | Functions | inline | none |
 
 
-```
-[specific tests]...
-```
-
-Run locally with:
+#### Run locally with:
 
 ```bash
 curl -sSL https://raw.githubusercontent.com/WhiteLicorice/cmsc-124-harness/v1.1/run_tests.py -o run_tests.py
 ./build.sh
+python3 run_tests.py tests/lab0
 python3 run_tests.py tests/lab1
+python3 run_tests.py tests/lab2
+python3 run_tests.py tests/lab3
+python3 run_tests.py tests/lab4
+python3 run_tests.py tests/lab5
 ```
 
 ## Sample code
 
 ```
-[a short program]
+// ./play examples/castle.art
+
+// switches between two flag shapes so it looks like the wind is blowing
+make flag(step, ink) {
+    if step % 2 == 0 {
+        give paint("|>>", ink)
+    } else {
+        give paint("|> ", ink)
+    }
+}
+
+// moves the yellow sun from left to right by adding spaces on each side
+make sky(step) {
+    make left = step * 2
+    make right = 26 - left
+    pen "O"
+    make sun = paint(line(3), "yellow")
+    give row(row(pad(left), sun), pad(right))
+}
+
+// builds one tower: a flag, a pointed roof, and stacked wall floors
+make tower(floors, ink, step) {
+    pen "^"
+    make top = stack(flag(step, ink), paint(tri(4), ink))
+    pen "#"
+    make body = top
+    rep floors {
+        body = stack(body, paint(box(7, 3), "white"))
+    }
+    give body
+}
+
+// builds the middle wall and a gate that flickers between yellow and red
+make keep(wide, step) {
+    make torch = "yellow"
+    if step % 2 == 1 {
+        torch = "red"
+    }
+    pen "="
+    make top = paint(line(wide), "yellow")
+    pen "#"
+    make upper = paint(box(wide, 3), "white")
+    make side = paint(box(3, 3), "white")
+    make gate = paint(fill(3, 3), torch)
+    make lower = row(row(side, gate), side)
+    give stack(stack(top, upper), lower)
+}
+
+// puts the sky, two towers, middle wall, and grass ground together
+make scene(step) {
+    make left = tower(2, "cyan", step)
+    make right = tower(2, "magenta", step)
+    make castle = row(row(left, keep(13, step)), right)
+    pen "~"
+    make ground = paint(line(31), "green")
+    give stack(stack(sky(step), castle), ground)
+}
+
+// play 12 frames of animation
+make step = 0
+while step < 12 {
+    scene(step)
+    gap
+    say "Castle at Dawn"
+    frame()
+    delay(180)
+    step = step + 1
+}
+
+// keep the final picture on screen at the end
+scene(12)
+gap
+say "Castle at Dawn"
 ```
 
-Output:
+### Output:
 
 ```
 [its output]

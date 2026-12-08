@@ -1,4 +1,6 @@
-// Animated Christmas tree in Charm.
+// ./play examples/moonlight.art
+
+// Animated Christmas tree
 // The tree grows tier by tier, then the lights twinkle and snow keeps falling.
 // Needs a terminal about 30 rows tall.
 
