@@ -301,20 +301,20 @@ All 14 built-in functions are available at startup and are reserved (cannot be d
 
 | Name | Arguments | Returns | Notes |
 | --- | --- | --- | --- |
-| `line` | `n` (whole number) | `Drawing` | Horizontal line of width `n`; uses active `pen` and `color` |
-| `box` | `w`, `h` (whole numbers) | `Drawing` | Hollow rectangle; uses active `pen` and `color` |
-| `fill` | `w`, `h` (whole numbers) | `Drawing` | Solid rectangle; uses active `pen` and `color` |
-| `tri` | `h` (whole number) | `Drawing` | Centered triangle (bottom width `2h - 1`); uses active `pen` and `color` |
-| `disc` | `r` (whole number) | `Drawing` | Aspect-corrected filled circle; uses active `pen` and `color` |
-| `pad` | `n` (whole number) | `Drawing` | Blank horizontal spacer `n` columns wide |
-| `stack` | `a`, `b` (`Drawing` or `String`) | `Drawing` | Places `a` above `b`, centered |
-| `row` | `a`, `b` (`Drawing` or `String`) | `Drawing` | Places `a` left of `b`, bottom-aligned with 2 spaces between |
-| `paint` | `d` (`Drawing` or `String`), `color` (`String`) | `Drawing` | Colored copy of `d`; original is unchanged |
-| `color` | `name` (`String`) | `Nil` | Sets active drawing color (`"off"` clears it) |
-| `frame` | none | `Nil` | Saves current picture as a frame (`100` ms default); top-level only |
-| `delay` | `ms` (whole number) | `Nil` | Sets last frame's duration in ms; must follow `frame()` |
-| `str` | `v` (any value) | `String` | Converts any value to its printed text form |
-| `clock` | none | `Number` | Seconds since the Unix epoch |
+| `line(width)` | 1 (whole number) | `Drawing` | Horizontal line; uses active `pen` and `color` |
+| `box(width, height)` | 2 (whole numbers) | `Drawing` | Hollow rectangle; uses active `pen` and `color` |
+| `fill(width, height)` | 2 (whole numbers) | `Drawing` | Solid rectangle; uses active `pen` and `color` |
+| `tri(height)` | 1 (whole number) | `Drawing` | Centered triangle (bottom width `2h - 1`); uses active `pen` and `color` |
+| `disc(radius)` | 1 (whole number) | `Drawing` | Aspect-corrected filled circle; uses active `pen` and `color` |
+| `pad(columns)` | 1 (whole number) | `Drawing` | Blank horizontal spacer for positioning with `row` |
+| `stack(top, bottom)` | 2 (`Drawing` or `String`) | `Drawing` | Places top above bottom, centered |
+| `row(left, right)` | 2 (`Drawing` or `String`) | `Drawing` | Places left beside right, bottom-aligned with 2 spaces between |
+| `paint(shape, color)` | 2 (`Drawing` or `String`, `String`) | `Drawing` | Colored copy of shape; original is unchanged |
+| `color(name)` | 1 (`String`) | `Nil` | Sets active drawing color (`"off"` clears it) |
+| `frame()` | 0 | `Nil` | Saves current picture as a frame (`100` ms default); top-level only |
+| `delay(ms)` | 1 (whole number) | `Nil` | Sets last frame's duration in ms; must follow `frame()` |
+| `str(value)` | 1 (any value) | `String` | Converts value to its printed text form |
+| `clock()` | 0 | `Number` | Seconds since the Unix epoch |
 
 *Colors accept `black`, `red`, `green`, `yellow`, `blue`, `magenta`, `cyan`, `white`, or hex codes (`#rrggbb`, `#rgb`).*
 
