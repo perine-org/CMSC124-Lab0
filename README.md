@@ -441,6 +441,24 @@ say "Castle at Dawn"
 
 ![Drawing Demo](assets/castle.gif)
 
+### Running the examples
+
+1. Clone the repository: `git clone` the project link, then `cd` into the folder.
+2. Build the project: `cargo build --release`
+3. Run an example: `./play examples/<name>.art`
+
+Requires the [Rust toolchain](https://rustup.rs). Run `./play` with no file for the REPL (Ctrl+D to exit).
+
+### Other examples to play
+```
+./play examples/christmas.art
+```
+![Drawing Demo](assets/christmas.gif)
+
+```
+./play examples/moonlight.art
+```
+![Drawing Demo](assets/moonlight.gif)
 ## Design rationale
 
 ### **Where it came from**
