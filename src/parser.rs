@@ -469,11 +469,11 @@ impl Parser {
     fn error(&mut self, token: Token, message: &str) -> ParseError {
         self.had_error = true;
         if token.token_type == TokenType::Eof {
-            eprintln!("line {}: error at end: {}", token.line, message);
+            eprintln!("[line {}] Syntax error at end: {}", token.line, message);
         } else if token.token_type == TokenType::Newline {
-            eprintln!("line {}: error at end of line: {}", token.line, message);
+            eprintln!("[line {}] Syntax error at end of line: {}", token.line, message);
         } else {
-            eprintln!("line {}: error at '{}': {}", token.line, token.lexeme, message);
+            eprintln!("[line {}] Syntax error at '{}': {}", token.line, token.lexeme, message);
         }
         ParseError
     }
