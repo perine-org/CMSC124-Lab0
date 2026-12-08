@@ -451,8 +451,15 @@ approval of your own work.]
 
 ## Known limitations
 
-- [What doesn't work, what is unimplemented, where behavior is worse than you
-  would like.]
+- Loops cannot be stopped early using `break` or skipped using `continue`.
+- Multiple conditions using `else if` are not supported. They must be written using nested `else` statements.
+- The language does not support user input, reading or writing files, or connecting multiple `.art` files.
+- Text must stay on one line, comments cannot be nested, and variable names only support English letters, numbers, and underscores.
+- `frame()` can only be used outside functions.
+- Using a variable that has not been declared will only be detected when the program runs.
+- Deep recursive function calls may cause the program to crash.
+- Colored terminal output is only available when running directly in a terminal.
+- The REPL only recognizes unfinished code blocks with missing curly braces (`{ }`) when entering multi-line code.
 
 ## Changelog
 
