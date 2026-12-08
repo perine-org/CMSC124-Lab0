@@ -229,3 +229,113 @@ pub fn define_all(env: &mut Environment) {
         env.define_builtin(n.name, Value::Function(Rc::new(n)));
     }
 }
+
+
+// tests in .art only compare what the program prints but when an output is piped
+// frame() and delay() print nothing and delay never sleeps, so a test
+// cannot tell delay(50) from delay(500). 
+// but here we read the stored value (frames[i].delay_ms) directly
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn shape() -> Drawing {
+        draw::line(2, Cell { ch: '#', color: None })
+    }
+
+    #[test]
+    fn frame_moves_the_picture_into_a_new_frame() {
+        let mut i = Interpreter::new();
+        i.picture.push(shape());
+        f_frame(&mut i, &[]).unwrap();
+        assert!(i.picture.is_empty());
+        assert_eq!(i.frames.len(), 1);
+        assert_eq!(i.frames[0].shapes.len(), 1);
+    }
+
+    #[test]
+    fn a_new_frame_defaults_to_100_ms() {
+        let mut i = Interpreter::new();
+        f_frame(&mut i, &[]).unwrap();
+        assert_eq!(i.frames[0].delay_ms, 100);
+    }
+
+    #[test]
+    fn frame_returns_nil() {
+        let mut i = Interpreter::new();
+        assert_eq!(f_frame(&mut i, &[]).unwrap(), Value::Nil);
+    }
+
+    #[test]
+    fn frame_with_an_empty_picture_makes_an_empty_frame() {
+        let mut i = Interpreter::new();
+        f_frame(&mut i, &[]).unwrap();
+        assert_eq!(i.frames.len(), 1);
+        assert!(i.frames[0].shapes.is_empty());
+    }
+
+    #[test]
+    fn frame_inside_a_function_is_an_error_and_changes_nothing() {
+        let mut i = Interpreter::new();
+        i.picture.push(shape());
+        i.call_depth = 1;
+        let err = f_frame(&mut i, &[]).unwrap_err();
+        assert!(err.contains("top level"));
+        assert!(i.frames.is_empty());
+        assert_eq!(i.picture.len(), 1);
+    }
+
+    #[test]
+    fn delay_sets_the_most_recent_frame() {
+        let mut i = Interpreter::new();
+        f_frame(&mut i, &[]).unwrap();
+        f_delay(&mut i, &[Value::Number(250.0)]).unwrap();
+        assert_eq!(i.frames[0].delay_ms, 250);
+    }
+
+    #[test]
+    fn delay_only_changes_the_latest_frame() {
+        let mut i = Interpreter::new();
+        f_frame(&mut i, &[]).unwrap();
+        f_frame(&mut i, &[]).unwrap();
+        f_delay(&mut i, &[Value::Number(10.0)]).unwrap();
+        assert_eq!(i.frames[0].delay_ms, 100);
+        assert_eq!(i.frames[1].delay_ms, 10);
+    }
+
+    #[test]
+    fn delay_before_any_frame_is_an_error() {
+        let mut i = Interpreter::new();
+        let err = f_delay(&mut i, &[Value::Number(10.0)]).unwrap_err();
+        assert!(err.contains("after a frame()"));
+    }
+
+    #[test]
+    fn delay_accepts_the_limits() {
+        let mut i = Interpreter::new();
+        f_frame(&mut i, &[]).unwrap();
+        f_delay(&mut i, &[Value::Number(0.0)]).unwrap();
+        assert_eq!(i.frames[0].delay_ms, 0);
+        f_delay(&mut i, &[Value::Number(3_600_000.0)]).unwrap();
+        assert_eq!(i.frames[0].delay_ms, 3_600_000);
+    }
+
+    #[test]
+    fn delay_rejects_bad_values_and_keeps_the_old_one() {
+        let mut i = Interpreter::new();
+        f_frame(&mut i, &[]).unwrap();
+        for bad in [
+            Value::Number(-1.0),
+            Value::Number(1.5),
+            Value::Number(3_600_001.0),
+            Value::Number(f64::NAN),
+            Value::Str("100".to_string()),
+            Value::Nil,
+        ] {
+            let err = f_delay(&mut i, &[bad]).unwrap_err();
+            assert!(err.contains("whole number from 0 to 3600000"));
+        }
+        assert_eq!(i.frames[0].delay_ms, 100);
+    }
+}

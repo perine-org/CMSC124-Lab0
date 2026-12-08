@@ -152,6 +152,11 @@ pub fn to_text(d: &Drawing, colored: bool) -> String {
     out
 }
 
+
+// these tests live inside draw.rs so they can call the drawing functions directly
+// .art tests only see plain text, so they can't check the ANSI color codes that in test case files
+// in these  we compare the exact escape strings
+
 #[cfg(test)]
 mod tests {
     use super::*;

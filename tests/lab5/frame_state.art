@@ -1,0 +1,15 @@
+pen "#"
+line(1)
+frame()
+pen "@"
+color("red")
+line(2)
+frame()
+box(3, 3)
+// expect: #
+// expect:
+// expect: @@
+// expect:
+// expect: @@@
+// expect: @ @
+// expect: @@@
