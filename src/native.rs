@@ -7,29 +7,31 @@ use crate::value::{Cell, Color, Drawing, Value};
 use std::rc::Rc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-// sizes in the design notes are whole numbers from 1 to 10,000
+// the biggest width, height or radius a shape can have
 const MAX_SIZE: usize = 10_000;
 
-// a built-in body: gets the interpreter (for the pen, color and picture) and the
-// arguments. the call site has already checked arity, so args[i] is safe to index
+// a built-in body receives two things: 
+// 1. gets the interpreter (for the pen, color and picture) 
+// 2. the list of values u passed in
 type NativeBody = fn(&mut Interpreter, &[Value]) -> Result<Value, String>;
 
 // a function implemented in Rust
 pub struct NativeFunction {
-    name: &'static str,
-    arity: usize,
-    func: NativeBody,
+    name: &'static str, // the function name
+    arity: usize, // how many values are passed into it
+    func: NativeBody, // and the code that runs
 }
 
+// how the built in functions run
 impl Callable for NativeFunction {
     fn arity(&self) -> usize { self.arity }
 
+
+    // receives the interpreter and the list of values that u passed
     fn call(&self, interp: &mut Interpreter, args: Vec<Value>) -> Result<Value, RuntimeError> {
-        // natives have no call-site token, so build a stand-in to carry the message.
-        // line 0 is replaced with the real line by the call site in Interpreter::eval
         (self.func)(interp, &args).map_err(|msg| {
             let tok = Token::new(TokenType::Eof, self.name.to_string(), Literal::None, 0);
-            RuntimeError::new(&tok, &msg)
+            RuntimeError::new(&tok, &msg) // either work and returned a results or the function 
         })
     }
 
@@ -65,6 +67,7 @@ fn drawing_arg(value: &Value, func: &str) -> Result<Drawing, String> {
     }
 }
 
+// turns the text into red or depending on the hex code
 fn color_arg(value: &Value, func: &str) -> Result<Color, String> {
     match value {
         Value::Str(name) => Color::parse(name).ok_or_else(|| {
@@ -81,28 +84,32 @@ fn color_arg(value: &Value, func: &str) -> Result<Color, String> {
 // shapes
 // ---------------------------------------------------------------------------
 
+// horizontal line
 fn f_line(i: &mut Interpreter, a: &[Value]) -> Result<Value, String> {
     let n = size(a, 0, "line", "width")?;
     Ok(Value::Drawing(draw::line(n, pen_cell(i))))
 }
 
+// hollow rectangle
 fn f_box(i: &mut Interpreter, a: &[Value]) -> Result<Value, String> {
     let w = size(a, 0, "box", "width")?;
     let h = size(a, 1, "box", "height")?;
     Ok(Value::Drawing(draw::hollow_box(w, h, pen_cell(i))))
 }
 
+// solid rectangle
 fn f_fill(i: &mut Interpreter, a: &[Value]) -> Result<Value, String> {
     let w = size(a, 0, "fill", "width")?;
     let h = size(a, 1, "fill", "height")?;
     Ok(Value::Drawing(draw::solid_box(w, h, pen_cell(i))))
 }
 
+// solid triangle
 fn f_tri(i: &mut Interpreter, a: &[Value]) -> Result<Value, String> {
     let h = size(a, 0, "tri", "height")?;
     Ok(Value::Drawing(draw::triangle(h, pen_cell(i))))
 }
-
+// solid circle
 fn f_disc(i: &mut Interpreter, a: &[Value]) -> Result<Value, String> {
     let r = size(a, 0, "disc", "radius")?;
     Ok(Value::Drawing(draw::disc(r, pen_cell(i))))
@@ -120,26 +127,28 @@ fn f_pad(_: &mut Interpreter, a: &[Value]) -> Result<Value, String> {
 // layout and color
 // ---------------------------------------------------------------------------
 
+// first above second
 fn f_stack(_: &mut Interpreter, a: &[Value]) -> Result<Value, String> {
     let top = drawing_arg(&a[0], "stack")?;
     let bottom = drawing_arg(&a[1], "stack")?;
     Ok(Value::Drawing(draw::stack_all(&[top, bottom])))
 }
 
+// first left then second
 fn f_row(_: &mut Interpreter, a: &[Value]) -> Result<Value, String> {
     let left = drawing_arg(&a[0], "row")?;
     let right = drawing_arg(&a[1], "row")?;
     Ok(Value::Drawing(draw::row(&left, &right)))
 }
 
-// paint(d, name): a colored copy; the original drawing is unchanged
+// paint(d, name): gives a colored copy of a drawing but the original drawing is unchanged
 fn f_paint(_: &mut Interpreter, a: &[Value]) -> Result<Value, String> {
     let drawing = drawing_arg(&a[0], "paint")?;
     let color = color_arg(&a[1], "paint")?;
     Ok(Value::Drawing(drawing.painted(color)))
 }
 
-// color(name): sets the active color for shapes made afterward; "off" clears it
+// color(name): sets the active color for shapes made after this, "off" clears it
 fn f_color(i: &mut Interpreter, a: &[Value]) -> Result<Value, String> {
     if let Value::Str(s) = &a[0] {
         if s == "off" {
