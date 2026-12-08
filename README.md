@@ -439,15 +439,48 @@ say "Castle at Dawn"
 
 ### Output:
 
-```
-[its output]
-```
+![Drawing Demo](assets/castle.gif)
 
 ## Design rationale
 
-[Why the language is the way it is. Cover the choices that surprised you, the
-features you cut, and the decisions you reversed. Specific reasons, not
-approval of your own work.]
+### **Where it came from**
+
+We got the idea while looking for inspiration for our CMSC 131 special problem. Our project was based on a terminal-based Tamagotchi, so our feed was filled with videos of ASCII art made using Python. Most of the programs we found were complicated and used pygame.
+
+We also noticed that many of our batchmates are talented in art. So we thought, why not combine the two? **Coding + Art = ArtLang.**
+
+We wanted to make terminal drawing easier through code that is simple, readable, and short to type. We also wanted to bring something creative into a compsci course.
+
+We moved away from PokerScript because it wasn't something we were particularly interested in. ArtLang gave us a new direction while still letting us work with the same scanner, parser, and interpreter concepts.
+
+### **Design choices**
+
+- **Newlines instead of semicolons** -  Makes statements easier to write and avoids unnecessary punctuation.
+- **Short keywords** -  Uses simple words like `make`, `give`, `rep`, `say`, and `pen` to keep code short and readable.
+- **Reserved built-in names** -  Prevents users from accidentally naming variables after built-in functions and drawing commands.
+- **Separate drawing settings** - Shapes use the current `pen` and `color`, so users don't have to specify them every time.
+- **Automatic drawing** - Shapes are automatically added to the picture without needing a separate `show` or `draw` call.
+- **Adjusted circles** - `disc` accounts for the terminal's character proportions so circles look more natural.
+- **No partial output on errors** - Drawings only appear after successful execution, preventing incomplete results.
+- **Strict type handling** - Different data types are not automatically converted, helping avoid unexpected results.
+- **Simple conditions** - Only `nil` and `false` are considered false. Even `0` and `""` are treated as true.
+- **Limited shape sizes** - Sizes must be whole numbers between 1 and 10,000 to avoid invalid values.
+
+### **Decisions we reversed**
+
+- **PokerScript → ArtLang** - Changed the language's theme, purpose, keywords, and file extension (`.pkr` → `.art`).
+- **Semicolons → Newlines** - Removed semicolons to make writing statements simpler.
+- `set` / `deal`→`make` - Replaced two variable declarations with one since separate mutable and immutable declarations weren't necessary.
+- `show`→`say`+`gap` - Made text output fit better into the drawing system.
+- `!!`→`//` and `/* */` - Switched to more familiar comment syntax.
+
+### **Features we left out**
+
+- **No `else if`, `break`, or `continue`** - Kept control flow simple; nested `else` statements can still handle chained conditions.
+- **No lists, maps, or string indexing** - Focused on drawing instead of adding unnecessary data structures.
+- **No overlay, rotate, or crop** - Kept layout options limited to `stack` and `row` to avoid complicating scene arrangement.
+- **No `frame()` inside functions** - Animation is handled at the top level to keep its execution predictable.
+- **No Libraries or GUIs** - ArtLang focuses entirely on terminal-based drawing without extra dependencies.
 
 ## Known limitations
 
