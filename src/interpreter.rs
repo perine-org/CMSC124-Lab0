@@ -116,6 +116,8 @@ impl Interpreter {
 
     // after the last frame()
     fn finish(&mut self) {
+        use std::io::{IsTerminal, Write};
+
         let frames = std::mem::take(&mut self.frames);
         let last = std::mem::take(&mut self.picture);
         let mut scenes: Vec<(Drawing, u64)> = frames
@@ -125,12 +127,36 @@ impl Interpreter {
         if !last.is_empty() {
             scenes.push((draw::stack_all(&last), 0));
         }
-        // no animation: print every picture, separated by a blank line
-        for (i, (drawing, _)) in scenes.iter().enumerate() {
-            if i > 0 {
-                println!();
+
+        let mut out = std::io::stdout();
+        // a real terminal gets color and animation; piped output (tests) stays plain
+        let tty = out.is_terminal() && std::env::var_os("CHARM_PLAIN").is_none();
+        let animated = tty && scenes.len() > 1;
+
+        if animated {
+            // alternate screen (no scrollback), hide the cursor
+            let _ = write!(out, "\x1b[?1049h\x1b[?25l");
+        }
+        for (i, (drawing, delay_ms)) in scenes.iter().enumerate() {
+            if animated {
+                // clear screen and scrollback so earlier frames can't be scrolled back to
+                let _ = write!(out, "\x1b[3J\x1b[2J\x1b[H");
+            } else if i > 0 {
+                let _ = writeln!(out);
             }
-            print!("{}", draw::to_text(drawing, false));
+            let _ = write!(out, "{}", draw::to_text(drawing, tty));
+            let _ = out.flush();
+            if animated && i + 1 < scenes.len() {
+                std::thread::sleep(std::time::Duration::from_millis(*delay_ms));
+            }
+        }
+        if animated {
+            // back to the normal screen, leave the final picture there
+            let _ = write!(out, "\x1b[?1049l\x1b[?25h");
+            if let Some((last, _)) = scenes.last() {
+                let _ = write!(out, "{}", draw::to_text(last, tty));
+            }
+            let _ = out.flush();
         }
     }
     
