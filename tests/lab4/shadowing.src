@@ -1,0 +1,6 @@
+make x = "outer"
+{
+  make x = "inner"
+  say x   // expect: inner
+}
+say x     // expect: outer

@@ -1,0 +1,4 @@
+{
+  make a = 1
+}
+say a   // expect runtime error: Undefined variable 'a'.
