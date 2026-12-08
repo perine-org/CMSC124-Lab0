@@ -1,4 +1,4 @@
-# [Language name]
+# ArtLang
 
 ## Creators
 
@@ -7,8 +7,7 @@
 
 ## Overview
 
-[One paragraph: what the language is for, who would use it, what writing it
-feels like.]
+ArtLang is a small programming language for drawing ASCII art in the terminal. It is built for beginner coders and artists who want to create colorful, animated ASCII art. You start with a few built-in shapes like `box`, `tri`, and `disc`, arrange them with `stack` and `row`, color them with `paint`, and show them with `say`. To bring a picture to life, split your program into frames and choose how long each one stays on screen, and the frames play one after another like a flipbook producing an animation. Programs stay short and readable, and use simple variables, functions, and loops, so even a beginner can turn a few lines of code into a full animated picture.
 
 ## Host language and build
 
@@ -27,11 +26,11 @@ feels like.]
 | `./run --eval <file>` | Runs the program and also prints the value of every bare expression statement, one per line. |
 | `./run` | Starts the REPL. Variables persist across lines and bare expressions print their value. |
 
-Exit codes: 0 [when], 65 [when], 70 [when].
+Exit codes: 0 on success, 65 for a static error (a scanner or parser error, or a file that can't be read), 70 for a runtime error.
 
 ## File extension
 
-`[.ext]` [Must match the `ext` field in every tests/lab*/manifest.json.]
+`.art`
 
 ## Lexical structure
 
