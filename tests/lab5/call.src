@@ -1,0 +1,4 @@
+make add(a, b) {
+  give a + b
+}
+say add(3, 4)   // expect: 7

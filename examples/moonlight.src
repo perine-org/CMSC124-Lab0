@@ -1,0 +1,409 @@
+// ./play examples/moonlight.src
+
+// This is an example of the detailed art the code can make
+// It uses the natives and keywords of the language to its maximum limit
+// It has colors and transitions the language can offer
+
+
+make width = 82
+make horizon_row = 16
+make total_rows = 24
+make total_frames = 48
+make moon_x = 58
+
+// --- Basic helpers ---
+
+make abs(n) {
+    if n < 0 {
+        give -n
+    }
+    give n
+}
+
+make bigger(a, b) {
+    if a > b {
+        give a
+    }
+    give b
+}
+
+make smaller(a, b) {
+    if a < b {
+        give a
+    }
+    give b
+}
+
+// smooth up-and-down wave between 0 and period / 2 (used for mountains and water)
+make wave(x, period) {
+    make half = period / 2
+    make pos = x % period
+    if pos < 0 {
+        pos = pos + period
+    }
+    if pos <= half {
+        give pos
+    }
+    give period - pos
+}
+
+// turns (x, y) into a repeatable pseudo-random number from 0 to 96
+make sparkle_seed(x, y) {
+    make v = (x * 37 + y * 91 + x * y * 7) % 97
+    if v < 0 {
+        v = v + 97
+    }
+    give v
+}
+
+// picks a light-to-dark character from a brightness score (0 to 9)
+make brightness_char(level) {
+    if level < 1 {
+        give " "
+    }
+    if level < 2 {
+        give "."
+    }
+    if level < 3 {
+        give ":"
+    }
+    if level < 4 {
+        give "-"
+    }
+    if level < 5 {
+        give "="
+    }
+    if level < 6 {
+        give "+"
+    }
+    if level < 7 {
+        give "*"
+    }
+    if level < 8 {
+        give "#"
+    }
+    if level < 9 {
+        give "%"
+    }
+    give "@"
+}
+
+// picks one of three colors based on the current time of night
+make pick_color(phase, sunset, dusk, night) {
+    if phase == 0 {
+        give sunset
+    }
+    if phase == 1 {
+        give dusk
+    }
+    give night
+}
+
+// --- Cloud and shimmer factories (closures) ---
+
+// returns a function for one oval cloud puff that drifts and loops around the sky
+make make_cloud(start_x, center_y, radius_x, radius_y, speed) {
+    make puff(x, y, step) {
+        make center_x = (start_x + step * speed) % 96 - 6
+        make dist_x = abs(x - center_x)
+        if dist_x > 48 {
+            dist_x = 96 - dist_x
+        }
+        make scaled_x = dist_x * 10 / radius_x
+        make scaled_y = (y - center_y) * 10 / radius_y
+        make dist_sq = scaled_x * scaled_x + scaled_y * scaled_y
+        if dist_sq >= 100 {
+            give 0
+        }
+        give (100 - dist_sq) / 10
+    }
+    give puff
+}
+
+// returns a function for the glowing moonlight path on the water
+make make_shimmer(center_x, base_spread) {
+    make glint(x, y, step) {
+        make depth = y - horizon_row
+        make sway = wave(y * 3 + step * 2, 12) - 3
+        make spread = base_spread + depth * 0.7
+        make dist = abs(x - (center_x + sway))
+        if dist > spread {
+            give 0
+        }
+        make flicker = sparkle_seed(x + step * 4, y) % 3
+        give bigger(0, 9.5 - dist * 8.5 / spread - flicker)
+    }
+    give glint
+}
+
+// front clouds drift faster than back clouds to give a sense of depth
+make cloud1 = make_cloud(58, 5, 13, 4.5, 0.35)
+make cloud2 = make_cloud(68, 7, 14, 5.2, 0.35)
+make cloud3 = make_cloud(49, 8, 11, 4.2, 0.35)
+make cloud4 = make_cloud(62, 10, 16, 4.5, 0.35)
+make cloud5 = make_cloud(18, 9, 13, 3.8, 0.2)
+make cloud6 = make_cloud(8, 11, 11, 3.5, 0.2)
+
+make water_glint = make_shimmer(moon_x, 5)
+
+// --- Scene elements ---
+
+make cloud_brightness(x, y, step) {
+    make b = cloud1(x, y, step)
+    b = bigger(b, cloud2(x, y, step))
+    b = bigger(b, cloud3(x, y, step))
+    b = bigger(b, cloud4(x, y, step))
+    b = bigger(b, cloud5(x, y, step))
+    b = bigger(b, cloud6(x, y, step))
+    give b
+}
+
+// moon rises smoothly across the frames, with a soft glow around its edge
+make moon_brightness(x, y, step) {
+    make moon_y = 10.5 - step * 0.13
+    make scaled_x = (x - moon_x) * 10 / 8
+    make scaled_y = (y - moon_y) * 10 / 4
+    make dist_sq = scaled_x * scaled_x + scaled_y * scaled_y
+    if dist_sq >= 130 {
+        give 0
+    }
+    if dist_sq <= 55 {
+        give 10
+    }
+    give (130 - dist_sq) / 18
+}
+
+// shooting star streaking across the upper-left sky during frames 10 to 28
+make shooting_star(x, y, step) {
+    if step < 10 or step > 28 {
+        give ""
+    }
+    make age = step - 10
+    make head_x = 6 + age * 2.4
+    make head_y = 1 + age * 0.35
+    make behind = head_x - x
+    make off_line = abs((head_y - y) - behind * 0.15)
+    if behind >= 0 and behind <= 1.2 and abs(head_y - y) < 0.6 {
+        give "*"
+    }
+    if behind > 1.2 and behind <= 4.5 and off_line < 0.6 {
+        give "="
+    }
+    if behind > 4.5 and behind <= 8.5 and off_line < 0.6 {
+        give "-"
+    }
+    if behind > 8.5 and behind <= 11.5 and off_line < 0.6 {
+        give "."
+    }
+    give ""
+}
+
+// mountain height at column x, with an open sea channel in the middle
+make mountain_top(x) {
+    if x >= 26 and x <= 42 {
+        give horizon_row
+    }
+    make big_peak = wave(x + 3, 24) / 3.2
+    make small_peak = wave(x * 2 + 9, 18) / 4.2
+    give 15.2 - (big_peak + small_peak) / 2
+}
+
+// small sailboat sailing right and gently bobbing on the water
+make sailboat(x, y, step) {
+    make boat_x = 14 + step * 0.8
+    make boat_y = horizon_row
+    if step % 8 >= 4 {
+        boat_y = horizon_row + 1
+    }
+    make dx = x - boat_x
+    if y == boat_y - 2 and dx >= 0 and dx <= 1 {
+        give "|"
+    }
+    if y == boat_y - 1 and dx >= -1 and dx <= 2 {
+        if dx < 0 {
+            give "/"
+        }
+        if dx < 1 {
+            give "|"
+        }
+        give "\\"
+    }
+    if y == boat_y and dx >= -3 and dx <= 3 {
+        if dx < -2 {
+            give "\\"
+        }
+        if dx > 2 {
+            give "/"
+        }
+        give "_"
+    }
+    give ""
+}
+
+// --- Per-spot drawing functions ---
+
+make sky_char(x, y, step) {
+    make boat = sailboat(x, y, step)
+    if boat != "" {
+        give boat
+    }
+
+    make top = mountain_top(x)
+    if y >= top {
+        if y - top < 1 {
+            give "^"
+        }
+        if sparkle_seed(x, y) % 7 < 1 {
+            give ":"
+        }
+        give " "
+    }
+
+    make meteor = shooting_star(x, y, step)
+    if meteor != "" {
+        give meteor
+    }
+
+    make moon = moon_brightness(x, y, step)
+    make cloud = cloud_brightness(x, y, step)
+    if moon >= 8 {
+        give "@"
+    }
+    if cloud >= 1.2 {
+        // clouds closer to the moon look brighter
+        give brightness_char(smaller(9.2, cloud + moon * 0.45))
+    }
+    if moon >= 1.5 {
+        give brightness_char(moon)
+    }
+
+    // twinkling stars on the night sky
+    make seed = sparkle_seed(x, y)
+    if seed == (step * 5) % 97 or seed == (step * 11 + 29) % 97 or seed == 42 {
+        if (step + x) % 4 == 0 {
+            give "+"
+        }
+        give "*"
+    }
+    if y < 5 and (x + y) % 4 == 0 {
+        give "."
+    }
+    give " "
+}
+
+make ocean_char(x, y, step) {
+    make boat = sailboat(x, y, step)
+    if boat != "" {
+        give boat
+    }
+
+    make glint = water_glint(x, y, step)
+    if glint >= 2.5 {
+        give brightness_char(glint)
+    }
+
+    // faint reflection of the clouds on the water
+    make mirror_y = 30 - y
+    make shift = wave(y + step, 6) - 1
+    make reflected = cloud_brightness(x + shift, mirror_y, step)
+    if reflected >= 3.5 and (x + y + step) % 2 == 0 {
+        give brightness_char(smaller(6.5, reflected * 0.8))
+    }
+
+    // waves move faster near the bottom so the water feels closer
+    make depth = y - 15
+    make swell = wave(x + y * 3 - step * (1 + depth / 4), 14)
+    if swell < 1.2 {
+        give "~"
+    }
+    if swell < 2.2 {
+        give "="
+    }
+    if swell < 3.2 {
+        give "-"
+    }
+    if sparkle_seed(x + step, y) % 13 < 1 {
+        give "."
+    }
+    give " "
+}
+
+// --- Row colors and assembly ---
+
+make row_color(y, step) {
+    // 0 = warm sunset, 1 = purple dusk, 2 = deep night
+    make phase = 0
+    if step >= 16 {
+        phase = 1
+    }
+    if step >= 32 {
+        phase = 2
+    }
+
+    if y < 3 {
+        give pick_color(phase, "#1f345c", "#162647", "#0f1c38")
+    }
+    if y < 6 {
+        give pick_color(phase, "#355382", "#243d66", "#1a2f52")
+    }
+    if y < 9 {
+        give pick_color(phase, "#6b7fa8", "#4c6a96", "#355782")
+    }
+    if y < 12 {
+        give pick_color(phase, "#d9b48f", "#b09ec4", "#85a6cc")
+    }
+    if y < 14 {
+        give pick_color(phase, "#f5d792", "#e8cf9b", "#d8e4f2")
+    }
+    if y < 16 {
+        give pick_color(phase, "#5c5373", "#3b4c6b", "#283c59")
+    }
+    if y < 18 {
+        give pick_color(phase, "#f0ca7d", "#d4c496", "#a8c8e8")
+    }
+    if y < 20 {
+        give pick_color(phase, "#5b7d9e", "#3a668a", "#2d5d82")
+    }
+    if y < 22 {
+        give "#1c4366"
+    }
+    give "#102942"
+}
+
+// builds one full row of text by calling draw_fn at every column
+make render_row(y, step, draw_fn) {
+    make text = ""
+    make x = 0
+    while x < width {
+        text = text + draw_fn(x, y, step)
+        x = x + 1
+    }
+    give paint(text, row_color(y, step))
+}
+
+// stacks all rows from top to bottom using recursion
+make build_frame(y, step) {
+    make draw_fn = sky_char
+    if y >= horizon_row {
+        draw_fn = ocean_char
+    }
+    make strip = render_row(y, step, draw_fn)
+    if y + 1 >= total_rows {
+        give strip
+    }
+    give stack(strip, build_frame(y + 1, step))
+}
+
+// --- Play the animation ---
+
+make step = 0
+while step < total_frames {
+    build_frame(0, step)
+    frame()
+    delay(100)
+    step = step + 1
+}
+
+build_frame(0, total_frames)
+gap
+say "Starry Tide"

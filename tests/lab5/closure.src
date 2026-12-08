@@ -1,0 +1,13 @@
+make make_counter() {
+  make count = 0
+  make inc() {
+    count = count + 1
+    give count
+  }
+  give inc
+}
+make c1 = make_counter()
+make c2 = make_counter()
+say c1()   // expect: 1
+say c1()   // expect: 2
+say c2()   // expect: 1

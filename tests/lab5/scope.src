@@ -1,0 +1,9 @@
+make greeting = "outer"
+make greet() {
+  say greeting
+}
+make caller() {
+  make greeting = "inner"
+  greet()
+}
+caller()   // expect: outer

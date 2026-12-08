@@ -1,0 +1,5 @@
+make boom() {
+  say "ran"
+  give true
+}
+say false and boom()   // expect: false

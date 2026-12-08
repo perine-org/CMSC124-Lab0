@@ -1,0 +1,8 @@
+make x = 10
+if x > 5 {
+  if x == 10 {
+    say "ten"   // expect: ten
+  } else {
+    say "other"
+  }
+}
