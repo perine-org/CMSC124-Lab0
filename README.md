@@ -7,7 +7,7 @@
 
 ## Overview
 
-ArtLang is a small programming language for drawing ASCII art in the terminal. It is built for beginner coders and artists who want to create colorful, animated ASCII art. You start with a few built-in shapes like `box`, `tri`, and `disc`, arrange them with `stack` and `row`, color them with `paint`, and show them with `say`. To bring a picture to life, split your program into frames and choose how long each one stays on screen, and the frames play one after another like a flipbook producing an animation. Programs stay short and readable, and use simple variables, functions, and loops, so even a beginner can turn a few lines of code into a full animated picture.
+ArtLang is a small programming language for drawing ASCII art in the terminal. It is built for beginner coders and artists who want to create colorful, animated ASCII art. You can start with `pen` or start with a few built-in shapes like `box`, `tri`, and `disc`, arrange them with `stack` and `row`, color them with `paint`. To bring a picture to life, split your program into frames and choose how long each one stays on screen, and the frames play one after another like a flipbook producing an animation. Programs stay short and readable, and use simple variables, functions, and loops, so even a beginner can turn a few lines of code into a full animated picture.
 
 ## Host language and build
 
