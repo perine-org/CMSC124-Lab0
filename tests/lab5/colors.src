@@ -1,0 +1,5 @@
+color("off")
+say color("red") // expect: nil
+say color("off") // expect: nil
+say color("#ff8800") // expect: nil
+color("off")
