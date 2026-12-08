@@ -5,6 +5,10 @@ mod parser;
 mod repl;
 mod value;
 mod interpreter;
+mod callable;
+mod draw;
+mod environment;
+mod native;
 
 use ast::Program;
 use scanner::Scanner;
