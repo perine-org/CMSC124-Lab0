@@ -1,0 +1,1 @@
+say str(paint("hi", "blue")) == "hi" // expect: true

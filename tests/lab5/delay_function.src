@@ -1,0 +1,7 @@
+frame()
+delay(50)
+frame()
+delay(0)
+frame()
+delay(1)
+say "done" // expect: done
